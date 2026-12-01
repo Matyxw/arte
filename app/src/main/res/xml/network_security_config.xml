@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+        Permite tráfico cleartext (HTTP) para streams de radio FM/AM reales
+        cuyas emisoras aún no migraron a TLS, manteniendo HTTPS forzado
+        en nuestras APIs REST (Audius y Radio Browser).
+    -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">audius.co</domain>
+        <domain includeSubdomains="true">radio-browser.info</domain>
+    </domain-config>
+</network-security-config>
