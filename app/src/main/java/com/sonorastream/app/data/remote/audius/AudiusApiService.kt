@@ -1,7 +1,11 @@
 package com.sonorastream.app.data.remote.audius
 
+import com.sonorastream.app.data.remote.audius.dto.AudiusPlaylistsResponseDto
 import com.sonorastream.app.data.remote.audius.dto.AudiusTracksResponseDto
+import com.sonorastream.app.data.remote.audius.dto.AudiusUserDetailResponseDto
+import com.sonorastream.app.data.remote.audius.dto.AudiusUsersResponseDto
 import retrofit2.http.GET
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
@@ -9,7 +13,7 @@ import retrofit2.http.Query
  */
 object AudiusConfig {
     const val BASE_URL = "https://api.audius.co/"
-    const val APP_NAME = "SonoraStream"
+    const val APP_NAME = "Cut33"
 
     val FALLBACK_HOSTS: List<String> = listOf(
         "api.audius.co",
@@ -17,17 +21,13 @@ object AudiusConfig {
         "discoveryprovider2.audius.co"
     )
 
-    /**
-     * Construye el endpoint directo de audio completo (VOD) consumible por ExoPlayer.
-     * Audius responde con HTTP 302 hacia el nodo CDN; ExoPlayer seguirá el redirect.
-     */
     fun buildStreamUrl(trackId: String): String {
         return "${BASE_URL}v1/tracks/$trackId/stream?app_name=$APP_NAME"
     }
 }
 
 /**
- * Contrato Retrofit para consumo desacoplado de Audius API v1.
+ * Contrato Retrofit para consumo real de Audius API v1 (cortes, artistas y álbumes/playlists).
  */
 interface AudiusApiService {
 
@@ -42,6 +42,39 @@ interface AudiusApiService {
     suspend fun searchTracks(
         @Query("query") query: String,
         @Query("limit") limit: Int = 25,
+        @Query("app_name") appName: String = AudiusConfig.APP_NAME
+    ): AudiusTracksResponseDto
+
+    @GET("v1/users/search")
+    suspend fun searchUsers(
+        @Query("query") query: String,
+        @Query("limit") limit: Int = 15,
+        @Query("app_name") appName: String = AudiusConfig.APP_NAME
+    ): AudiusUsersResponseDto
+
+    @GET("v1/users/{id}")
+    suspend fun getUserById(
+        @Path("id") userId: String,
+        @Query("app_name") appName: String = AudiusConfig.APP_NAME
+    ): AudiusUserDetailResponseDto
+
+    @GET("v1/users/{id}/tracks")
+    suspend fun getUserTracks(
+        @Path("id") userId: String,
+        @Query("limit") limit: Int = 35,
+        @Query("app_name") appName: String = AudiusConfig.APP_NAME
+    ): AudiusTracksResponseDto
+
+    @GET("v1/users/{id}/playlists")
+    suspend fun getUserPlaylists(
+        @Path("id") userId: String,
+        @Query("limit") limit: Int = 20,
+        @Query("app_name") appName: String = AudiusConfig.APP_NAME
+    ): AudiusPlaylistsResponseDto
+
+    @GET("v1/playlists/{id}/tracks")
+    suspend fun getPlaylistTracks(
+        @Path("id") playlistId: String,
         @Query("app_name") appName: String = AudiusConfig.APP_NAME
     ): AudiusTracksResponseDto
 }

@@ -1,7 +1,8 @@
 package com.sonorastream.app.presentation.components
 
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -16,68 +17,59 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.WifiOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.sonorastream.app.presentation.theme.SonoraSurfaceElevated
-import com.sonorastream.app.presentation.theme.SonoraTextPrimary
-import com.sonorastream.app.presentation.theme.SonoraTextSecondary
+import com.sonorastream.app.R
+import com.sonorastream.app.presentation.components.brand.Cut33Icons
+import com.sonorastream.app.presentation.theme.Cut33Theme
 
 /**
- * Placeholder animado (skeleton loading) para evitar pantallas en blanco
- * mientras responden las APIs de Audius o Radio Browser.
+ * Esqueleto tonal cálido respirando entre bg.surface-1 y bg.surface-2 (v7.0 §5.3).
+ * Cero spinners giratorios. Portadas 0 dp, líneas 4 dp.
  */
 @Composable
 fun LoadingListPlaceholder(
-    itemCount: Int = 8,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    itemCount: Int = 8
 ) {
-    val transition = rememberInfiniteTransition(label = "skeleton_shimmer")
-    val shimmerAlpha by transition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.85f,
+    val colors = Cut33Theme.colors
+    val spacing = Cut33Theme.spacing
+    val transition = rememberInfiniteTransition(label = "warm_skeleton")
+    val surfacePulse by transition.animateColor(
+        initialValue = colors.bgSurface1,
+        targetValue = colors.bgSurface2,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 800),
+            animation = tween(durationMillis = 850),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "skeleton_alpha"
+        label = "warm_skeleton_color"
     )
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = spacing.screenHorizontal, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         repeat(itemCount) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .alpha(shimmerAlpha),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
                         .size(52.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(SonoraSurfaceElevated)
+                        .background(surfacePulse)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(
@@ -88,15 +80,15 @@ fun LoadingListPlaceholder(
                         modifier = Modifier
                             .fillMaxWidth(0.72f)
                             .height(14.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(SonoraSurfaceElevated)
+                            .clip(Cut33Theme.shapes.control)
+                            .background(surfacePulse)
                     )
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.45f)
                             .height(11.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(SonoraSurfaceElevated)
+                            .clip(Cut33Theme.shapes.control)
+                            .background(surfacePulse)
                     )
                 }
             }
@@ -105,7 +97,7 @@ fun LoadingListPlaceholder(
 }
 
 /**
- * Vista de error de red amigable con acción directa de reintento.
+ * Vista editorial de señal interrumpida con acción directa de reintento.
  */
 @Composable
 fun ErrorRetryView(
@@ -113,99 +105,95 @@ fun ErrorRetryView(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = Cut33Theme.colors
+    val spacing = Cut33Theme.spacing
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 32.dp, vertical = 48.dp),
+            .padding(horizontal = spacing.xl, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box(
             modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(SonoraSurfaceElevated),
+                .size(56.dp)
+                .clip(Cut33Theme.shapes.control)
+                .background(colors.bgSurface1),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Rounded.WifiOff,
+                painter = painterResource(id = Cut33Icons.SignalPath),
                 contentDescription = null,
-                tint = SonoraTextSecondary,
-                modifier = Modifier.size(30.dp)
+                tint = colors.semanticWarning,
+                modifier = Modifier.size(26.dp)
             )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Sin conexión al catálogo",
-            style = MaterialTheme.typography.titleMedium,
-            color = SonoraTextPrimary,
+            text = stringResource(id = R.string.offline_title),
+            style = Cut33Theme.typography.sectionTitle,
+            color = colors.inkPrimary,
             textAlign = TextAlign.Center
         )
 
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = SonoraTextSecondary,
+            text = message.ifBlank { stringResource(id = R.string.offline_body) },
+            style = Cut33Theme.typography.bodyUI,
+            color = colors.inkSecondary,
             textAlign = TextAlign.Center
         )
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Button(
+        Cut33PrimaryButton(
             onClick = onRetry,
-            shape = RoundedCornerShape(50),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = SonoraTextPrimary,
-                contentColor = Color.Black
-            )
+            modifier = Modifier.testTag("error_retry_button")
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Refresh,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "Reintentar",
-                style = MaterialTheme.typography.titleSmall
+                text = stringResource(id = R.string.action_retry),
+                style = Cut33Theme.typography.trackTitle
             )
         }
     }
 }
 
 /**
- * Estado vacío reutilizable para Biblioteca o búsquedas sin coincidencias.
+ * Estado vacío editorial con voz calma (CUT 33 v7.0 §6.2).
  */
 @Composable
 fun EmptyStateView(
-    icon: ImageVector,
+    @DrawableRes iconRes: Int,
     title: String,
     description: String,
     modifier: Modifier = Modifier
 ) {
+    val colors = Cut33Theme.colors
+    val spacing = Cut33Theme.spacing
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 32.dp, vertical = 56.dp),
+            .padding(horizontal = spacing.xl, vertical = 56.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box(
             modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(SonoraSurfaceElevated),
+                .size(56.dp)
+                .clip(Cut33Theme.shapes.control)
+                .background(colors.bgSurface1),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = icon,
+                painter = painterResource(id = iconRes),
                 contentDescription = null,
-                tint = SonoraTextSecondary,
-                modifier = Modifier.size(30.dp)
+                tint = colors.inkSecondary,
+                modifier = Modifier.size(26.dp)
             )
         }
 
@@ -213,8 +201,8 @@ fun EmptyStateView(
 
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = SonoraTextPrimary,
+            style = Cut33Theme.typography.sectionTitle,
+            color = colors.inkPrimary,
             textAlign = TextAlign.Center
         )
 
@@ -222,8 +210,8 @@ fun EmptyStateView(
 
         Text(
             text = description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = SonoraTextSecondary,
+            style = Cut33Theme.typography.bodyUI,
+            color = colors.inkSecondary,
             textAlign = TextAlign.Center
         )
     }

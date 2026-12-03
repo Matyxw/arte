@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SonoraStream"
+rootProject.name = "CUT 33"
 include(":app")

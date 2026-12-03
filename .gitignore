@@ -1,0 +1,20 @@
+# Gradle & Build outputs
+.gradle/
+build/
+app/build/
+*/build/
+
+# IDE & OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local configuration & generated keystores
+local.properties
+debug.keystore
+*.jks
+*.keystore
+
+# AI Studio metadata/caches
+.aistudio/

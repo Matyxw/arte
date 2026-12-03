@@ -1,14 +1,18 @@
 package com.sonorastream.app.di
 
+import android.content.Context
 import com.sonorastream.app.BuildConfig
+import com.sonorastream.app.R
 import com.sonorastream.app.data.remote.audius.AudiusApiService
 import com.sonorastream.app.data.remote.audius.AudiusConfig
 import com.sonorastream.app.data.remote.radiobrowser.RadioBrowserApiService
 import com.sonorastream.app.data.remote.radiobrowser.RadioBrowserConfig
 import com.sonorastream.app.data.remote.radiobrowser.RadioBrowserInterceptor
+import com.sonorastream.app.presentation.i18n.cut33LocalizedContext
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +44,10 @@ annotation class MediaHttpClient
 @Retention(AnnotationRetention.BINARY)
 annotation class IoDispatcher
 
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class DefaultDispatcher
+
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
@@ -50,6 +58,11 @@ object NetworkModule {
     @Singleton
     @IoDispatcher
     fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+    @Provides
+    @Singleton
+    @DefaultDispatcher
+    fun provideDefaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
 
     @Provides
     @Singleton
@@ -79,6 +92,7 @@ object NetworkModule {
     @Singleton
     @AudiusHttpClient
     fun provideAudiusOkHttpClient(
+        @ApplicationContext context: Context,
         loggingInterceptor: HttpLoggingInterceptor
     ): OkHttpClient {
         val audiusFailoverInterceptor = Interceptor { chain ->
@@ -107,7 +121,9 @@ object NetworkModule {
                     if (idx == AudiusConfig.FALLBACK_HOSTS.lastIndex) throw e
                 }
             }
-            throw lastError ?: IOException("Error conectando con los nodos de Audius.")
+            throw lastError ?: IOException(
+                context.cut33LocalizedContext().getString(R.string.error_audius_connect)
+            )
         }
 
         return OkHttpClient.Builder()

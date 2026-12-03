@@ -33,5 +33,9 @@ data class RadioStationDto(
     @SerialName("lastcheckok")
     val lastCheckOk: Int = 1,
     @SerialName("clickcount")
-    val clickCount: Int = 0
+    val clickCount: Int = 0,
+    @SerialName("homepage")
+    val homepage: String = "",
+    @SerialName("language")
+    val language: String = ""
 )

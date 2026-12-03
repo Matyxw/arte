@@ -6,15 +6,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,62 +18,54 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.sonorastream.app.presentation.theme.SonoraLiveRed
-import com.sonorastream.app.presentation.theme.SonoraTextPrimary
+import com.sonorastream.app.R
+import com.sonorastream.app.presentation.theme.Cut33Theme
 
 /**
- * Indicador animado "● EN VIVO" renderizado exclusivamente para streams
- * continuos (StreamType.LIVE_RADIO) en lugar de una barra de progreso finita.
+ * Indicador técnico "EN VIVO" sobre chip arquitectónico de 4 dp.
+ * Respeta Ley III (usa ink.primary / ink.secondary sobre bg.surface-2 para contraste AA en modo Papel).
  */
 @Composable
 fun LiveBadge(
     modifier: Modifier = Modifier,
     compact: Boolean = false
 ) {
+    val colors = Cut33Theme.colors
     val infiniteTransition = rememberInfiniteTransition(label = "live_pulse")
     val pulseAlpha by infiniteTransition.animateFloat(
         initialValue = 1f,
-        targetValue = 0.25f,
+        targetValue = 0.28f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 850),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "live_dot_alpha"
+        label = "live_indicator_alpha"
     )
 
     val horizontalPadding = if (compact) 6.dp else 10.dp
-    val verticalPadding = if (compact) 2.dp else 5.dp
-    val dotSize = if (compact) 6.dp else 8.dp
+    val verticalPadding = if (compact) 2.dp else 4.dp
+    val indicatorSize = if (compact) 6.dp else 7.dp
 
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(SonoraLiveRed.copy(alpha = 0.18f))
-            .border(
-                width = 1.dp,
-                color = SonoraLiveRed.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(50)
-            )
+            .clip(Cut33Theme.shapes.control)
+            .background(colors.bgSurface2)
             .padding(horizontal = horizontalPadding, vertical = verticalPadding),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 6.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(dotSize)
+                .size(indicatorSize)
                 .alpha(pulseAlpha)
-                .clip(CircleShape)
-                .background(SonoraLiveRed)
+                .background(colors.accentVermilion)
         )
         Text(
-            text = "EN VIVO",
-            style = if (compact) {
-                MaterialTheme.typography.labelSmall
-            } else {
-                MaterialTheme.typography.labelMedium
-            },
-            color = SonoraTextPrimary
+            text = stringResource(id = R.string.badge_live),
+            style = Cut33Theme.typography.labelUI,
+            color = colors.inkPrimary
         )
     }
 }

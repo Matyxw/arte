@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 9. Compartir (Tarjeta Obi: cuadrado con faja lateral y flecha de salida) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M4,4H13.5V20H4ZM7.2,4V20M15.5,10.5L20.5,5.5M16,5.5H20.5V10"
+        android:strokeWidth="1.75"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="square"
+        android:strokeLineJoin="miter" />
+</vector>

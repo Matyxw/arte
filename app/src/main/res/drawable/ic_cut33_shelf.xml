@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 3. Guardar en Estante (repisa con discos; erradica el corazón) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M3,19.5H21M5,19.5V5.5H8.8V19.5M10.5,19.5V7H14V19.5M15.4,19.5L17.6,6.2L20.8,6.8L18.6,19.5"
+        android:strokeWidth="1.75"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="square"
+        android:strokeLineJoin="miter" />
+</vector>

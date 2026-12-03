@@ -3,8 +3,11 @@ package com.sonorastream.app.presentation.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonorastream.app.domain.common.AppResult
+import com.sonorastream.app.domain.model.PlayableItem
+import com.sonorastream.app.domain.repository.DiaryRepository
 import com.sonorastream.app.domain.repository.MusicRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,15 +17,46 @@ import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val musicRepository: MusicRepository
+    private val musicRepository: MusicRepository,
+    private val diaryRepository: DiaryRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
+    private var tracksJob: Job? = null
+    private var radiosJob: Job? = null
+
     init {
+        viewModelScope.launch {
+            musicRepository.observeFavorites().collect { favorites ->
+                _uiState.update { it.copy(favorites = favorites) }
+            }
+        }
+        viewModelScope.launch {
+            diaryRepository.observePinnedAtril().collect { slots ->
+                _uiState.update {
+                    it.copy(
+                        pinnedAtrilSlots = slots,
+                        pinnedAtrilIds = slots.map { s -> s.item.id }.toSet()
+                    )
+                }
+            }
+        }
         loadTrendingTracks()
         loadTopRadios(countryCode = _uiState.value.selectedCountryCode)
+    }
+
+    fun unpinFromAtril(itemId: String) {
+        viewModelScope.launch {
+            diaryRepository.unpinFromAtril(itemId)
+        }
+    }
+
+    fun pinToAtril(item: PlayableItem) {
+        viewModelScope.launch {
+            diaryRepository.pinToAtril(item)
+        }
     }
 
     fun selectTab(tab: HomeTab) {
@@ -52,13 +86,15 @@ class HomeViewModel @Inject constructor(
     }
 
     fun loadTrendingTracks() {
-        viewModelScope.launch {
+        tracksJob?.cancel()
+        tracksJob = viewModelScope.launch {
             fetchTracksInternal(showFullLoader = true)
         }
     }
 
     fun loadTopRadios(countryCode: String = _uiState.value.selectedCountryCode) {
-        viewModelScope.launch {
+        radiosJob?.cancel()
+        radiosJob = viewModelScope.launch {
             fetchRadiosInternal(countryCode = countryCode, showFullLoader = true)
         }
     }

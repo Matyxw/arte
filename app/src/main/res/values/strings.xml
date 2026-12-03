@@ -1,5 +1,406 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SonoraStream</string>
-    <string name="legal_attribution">Streaming legal vía Open Audio / Audius &amp; Radio Browser</string>
+    <string name="app_name">CUT 33</string>
+    <string name="brand_wordmark_cut">CUT</string>
+    <string name="legal_attribution">Legal streaming via Open Audio / Audius &amp; Radio Browser</string>
+
+    <!-- Main navigation (4 destinations) -->
+    <string name="nav_room">The Room</string>
+    <string name="nav_catalog">Catalog</string>
+    <string name="nav_shelf">Your Shelf</string>
+    <string name="nav_diary">Diary</string>
+
+    <!-- Product glossary v7.0 -->
+    <string name="action_note_listen">Note Listen</string>
+    <string name="label_house_selection">House Selection</string>
+    <string name="label_saved_cuts">Saved Cuts</string>
+    <string name="label_playlists">Playlists</string>
+    <string name="label_sequence_mode">Sequence</string>
+    <string name="label_album">Album</string>
+    <string name="label_cut">Cut</string>
+    <string name="action_play_album">Play Album</string>
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="label_up_next">Up Next</string>
+    <string name="label_artist">Artist</string>
+    <string name="label_discography_shelved">Discography · Shelved</string>
+    <string name="badge_direct_press">Direct Press</string>
+    <string name="label_credits">Credits</string>
+    <string name="label_liner_notes_lyrics">Liner Notes &amp; Lyrics</string>
+    <string name="action_share">Share</string>
+    <string name="label_studio_thread">Studio Thread</string>
+    <string name="label_signal_path">Signal Path</string>
+    <string name="label_first_pressing">First Pressing</string>
+    <string name="label_shelf_almanac">Shelf Almanac</string>
+    <string name="label_weekly_recap">Weekly Recap</string>
+
+    <!-- Headers and sections -->
+    <string name="room_subtitle">Whole records · Open Audio cuts &amp; 24/7 Radio</string>
+    <string name="room_stand_title">On Your Stand</string>
+    <string name="room_recent_title">Just Released</string>
+    <string name="room_tab_cuts">Cuts</string>
+    <string name="room_tab_radios">Live Radio</string>
+    <string name="theme_switch_to_paper">Switch to Sleeve Paper</string>
+    <string name="theme_switch_to_room">Switch to Listening Room</string>
+
+    <!-- Search / Catalog -->
+    <string name="search_placeholder_primary">Search an album, label, producer, or year…</string>
+    <string name="search_placeholder_hint">Try \"Blue Note\", \"Nigel Godrich\", or \"1973\"…</string>
+    <string name="search_placeholder_credits">Who played drums on that record?</string>
+    <string name="search_explore_genres">Browse by genre or station</string>
+    <string name="search_clear">Clear search</string>
+    <string name="filter_all">All</string>
+    <string name="filter_cuts">Cuts</string>
+    <string name="filter_radios">Live Radio</string>
+    <string name="search_section_cuts">FULL CUTS · OPEN AUDIO</string>
+    <string name="search_section_radios">LIVE RADIO · RADIO BROWSER</string>
+    <string name="genre_rock">Rock</string>
+    <string name="genre_electronic">Electronic</string>
+    <string name="genre_ambient">Ambient</string>
+    <string name="genre_jazz">Jazz</string>
+    <string name="genre_hiphop">Hip-Hop</string>
+    <string name="genre_lofi">Lo-Fi</string>
+    <string name="genre_classical">Classical</string>
+    <string name="genre_soul">Soul</string>
+    <string name="radio_country_worldwide">Worldwide</string>
+
+    <!-- Your Shelf & Diary -->
+    <plurals name="shelf_saved_count">
+        <item quantity="one">%1$d item on your local shelf</item>
+        <item quantity="other">%1$d items on your local shelf</item>
+    </plurals>
+    <string name="shelf_save">Save to Your Shelf</string>
+    <string name="shelf_remove">Remove from Your Shelf</string>
+    <string name="diary_subtitle">Personal listening archive · Ghost Mode active</string>
+    <string name="diary_ghost_mode">Ghost Mode</string>
+    <string name="diary_two_layer_hint">Albums completed to 70% of their Canonical Edition within 24h appear here without interrupting playback.</string>
+
+    <!-- Player / Stage / El Surco -->
+    <string name="player_live_247">LIVE RADIO 24/7</string>
+    <string name="player_full_session">ON THE STAND</string>
+    <string name="player_continuous_stream">Continuous stream</string>
+    <string name="player_collapse">Collapse player</string>
+    <string name="player_previous">Previous</string>
+    <string name="player_next">Next</string>
+    <string name="badge_live">LIVE</string>
+    <string name="scrubber_seek_label">Playback position</string>
+
+    <!-- States and production microcopy v7.0 -->
+    <string name="empty_shelf_title">Your shelf is empty.</string>
+    <string name="empty_shelf_body">Save your first album or open the Catalog to begin your collection.</string>
+    <string name="empty_diary_title">No records in your diary yet.</string>
+    <string name="empty_diary_body">Finish an album or note a vinyl or live listen to start your personal archive.</string>
+    <string name="empty_search_title">No match for \"%1$s\" in the catalog.</string>
+    <string name="empty_search_body">Try searching by record label, producer, or release year.</string>
+    <string name="empty_room_cuts_title">No cuts available.</string>
+    <string name="empty_room_cuts_body">Pull down to refresh The Room catalog.</string>
+    <string name="empty_room_radios_title">No active stations.</string>
+    <string name="empty_room_radios_body">Try another country or refresh the station list.</string>
+    <string name="offline_title">Signal interrupted.</string>
+    <string name="offline_body">Your downloaded records remain ready on Your Shelf. Reconnecting quietly.</string>
+    <string name="buffering_lossless">Loading lossless stream…</string>
+    <string name="audio_output_disconnected">Audio output disconnected. Playback paused.</string>
+    <string name="rights_unavailable">This cut is unavailable in your region under rights-holder licensing.</string>
+    <string name="offline_saving">Saving to device (%1$d%%)</string>
+    <string name="offline_ready">Available offline.</string>
+    <plurals name="queue_confirm">
+        <item quantity="one">You have %1$d cut in Up Next. Replace current queue or play next?</item>
+        <item quantity="other">You have %1$d cuts in Up Next. Replace current queue or play next?</item>
+    </plurals>
+    <string name="cast_signal_notice">Casting via Google Cast (≤ 24-bit/96 kHz). Native gapless and EBU R128 are bypassed on the receiver.</string>
+    <string name="action_retry">Retry</string>
+
+    <!-- Phase 2: The Room, Item Detail, Stage, Signal Path & Queue -->
+    <string name="room_curator_note_cut">Direct full-length Open Audio master stream. Tap play to start listening immediately.</string>
+    <string name="room_curator_note_radio">Live continuous broadcast with clean passthrough.</string>
+    <string name="room_curator_signature">Live selection · Real catalog</string>
+    <string name="room_settings_desc">Settings</string>
+    <string name="room_settings_soon">Full Studio Settings arrive in the next phase. Use Signal Path in the player to configure audio options.</string>
+    <string name="room_atril_empty">Save cuts to Your Shelf or refresh The Room to fill your stand.</string>
+    <string name="detail_back">Back</string>
+    <string name="detail_technical_sheet">Technical Sheet &amp; Credits</string>
+    <string name="detail_source_label">Real source</string>
+    <string name="detail_artist_label">Artist / Performer</string>
+    <string name="detail_handle_label">Identifier</string>
+    <string name="detail_genre_mood">Genre &amp; mood</string>
+    <string name="detail_release_date">Released</string>
+    <string name="detail_country_label">Origin</string>
+    <string name="detail_stream_codec">Codec / Stream</string>
+    <string name="detail_tags_label">Tags</string>
+    <string name="detail_notes_label">Liner &amp; author notes</string>
+    <string name="detail_no_author_notes">The rights holder did not provide additional liner notes for this stream.</string>
+    <string name="stage_mode_stand">Stand</string>
+    <string name="stage_mode_liner">Liner Notes &amp; Lyrics</string>
+    <string name="stage_mode_up_next">Up Next</string>
+    <string name="stage_paper_toggle">Paper</string>
+    <string name="stage_night_toggle">Night</string>
+    <string name="stage_jump_back_10">-10s</string>
+    <string name="stage_jump_forward_10">+10s</string>
+    <string name="stage_shuffle_desc">Shuffle</string>
+    <string name="stage_repeat_desc">Repeat</string>
+    <string name="stage_more_desc">More actions</string>
+    <string name="queue_action_play_now">Play now</string>
+    <string name="queue_action_play_next">Play next</string>
+    <string name="queue_action_add_end">Add to end of queue</string>
+    <string name="queue_action_open_detail">Open details &amp; credits</string>
+    <string name="queue_action_signal_path">Inspect Signal Path</string>
+    <string name="queue_replace_title">Active manual queue</string>
+    <string name="queue_replace_confirm">Replace queue</string>
+    <string name="queue_replace_append">Play next</string>
+    <string name="queue_cancel">Cancel</string>
+    <string name="queue_empty">No upcoming cuts in this session.</string>
+    <string name="queue_move_up">Move cut up</string>
+    <string name="queue_move_down">Move cut down</string>
+    <string name="queue_remove_item">Remove from queue</string>
+    <string name="queue_added_next">Added to Play Next.</string>
+    <string name="queue_added_end">Added to end of queue.</string>
+    <string name="signal_path_title">Honest Signal Path</string>
+    <string name="signal_path_codec">Codec / MIME</string>
+    <string name="signal_path_sample_rate">Sample rate</string>
+    <string name="signal_path_bitrate">Bitrate</string>
+    <string name="signal_path_channels">Channels</string>
+    <string name="signal_path_stream_kind">Stream mode</string>
+    <string name="signal_path_ebu_status">EBU R128 normalization</string>
+    <string name="signal_path_output_route">Output route</string>
+    <string name="signal_path_route_os">OS Mixer</string>
+    <string name="signal_path_route_usb_bitperfect">Bit-Perfect USB</string>
+    <string name="signal_path_route_usb_negotiated">USB DAC Negotiated</string>
+    <string name="signal_path_live_mode">Live radio (uncached)</string>
+    <string name="signal_path_vod_mode">On-demand (Gapless + Preload)</string>
+    <string name="signal_ebu_album">Album</string>
+    <string name="signal_ebu_cut">Cut</string>
+    <string name="signal_ebu_off">Off</string>
+    <string name="signal_ebu_bypass_live">Auto bypass (Live stream)</string>
+    <string name="signal_ebu_bypass_usb">Auto bypass (USB Direct)</string>
+    <string name="signal_usb_toggle_title">USB Direct Mode (Android 14+)</string>
+    <string name="signal_usb_supported">USB DAC with bit-perfect mixer detected.</string>
+    <string name="signal_usb_negotiated_desc">USB DAC connected; negotiating preferred rate.</string>
+    <string name="signal_usb_unsupported">No compatible USB DAC connected; using OS mixer.</string>
+    <string name="signal_usb_api_old">Requires Android 14 (API 34) or higher.</string>
+    <string name="signal_seekprint_toggle">Seekprint Scrubber (waveform)</string>
+    <string name="signal_badge_cast">CAST</string>
+    <string name="signal_badge_usb">USB</string>
+    <string name="signal_badge_live">LIVE</string>
+    <string name="signal_badge_audio">AUDIO</string>
+    <string name="signal_rate_khz">%1$s kHz</string>
+    <string name="signal_bitrate_kbps">%1$d kbps</string>
+    <plurals name="signal_channels_count">
+        <item quantity="one">%1$d ch</item>
+        <item quantity="other">%1$d ch</item>
+    </plurals>
+    <string name="row_play_now_desc">Play %1$s</string>
+    <string name="row_more_actions_desc">Actions for %1$s</string>
+
+    <!-- Phase 3: Artist, Catalog, Your Shelf (Playlists / Offline) & Settings -->
+    <string name="action_go_to_artist">Go to Artist</string>
+    <string name="artist_follow_action">Follow Work</string>
+    <string name="artist_following_action">Following Work</string>
+    <string name="artist_cuts_section">CUTS ON OPEN AUDIO</string>
+    <string name="artist_collections_section">ALBUMS &amp; PLAYLISTS</string>
+    <string name="artist_no_bio">This artist has not published a biographical note in their archive.</string>
+    <string name="artist_empty_cuts">No public cuts are currently available for this profile.</string>
+    <string name="artist_independent_fallback">Independent Artist</string>
+    <plurals name="artist_tracks_count">
+        <item quantity="one">%1$d cut</item>
+        <item quantity="other">%1$d cuts</item>
+    </plurals>
+    <string name="artist_album_tag">Album</string>
+    <string name="artist_playlist_tag">Playlist</string>
+
+    <string name="search_section_artists">ARTISTS · OPEN AUDIO</string>
+    <string name="search_filter_artists">Artists</string>
+    <string name="search_door_scenes">Scenes &amp; Genres</string>
+    <string name="search_door_countries">Countries &amp; Culture (Live Radio)</string>
+    <string name="search_recent_title">Recent Searches</string>
+    <string name="search_recent_clear">Clear history</string>
+
+    <string name="shelf_tab_cuts">Saved Cuts</string>
+    <string name="shelf_tab_radios">Stations</string>
+    <string name="shelf_tab_playlists">Playlists</string>
+    <string name="shelf_tab_downloads">Downloaded</string>
+    <plurals name="shelf_followed_artists_title">
+        <item quantity="one">Followed Artists (%1$d)</item>
+        <item quantity="other">Followed Artists (%1$d)</item>
+    </plurals>
+    <string name="shelf_followed_artists_empty">Follow any artist from their profile for quick shelf access.</string>
+    <string name="shelf_view_covers">Covers View</string>
+    <string name="shelf_view_spines">Spines View</string>
+    <string name="playlist_create">New playlist</string>
+    <string name="playlist_name_hint">Playlist name</string>
+    <string name="playlist_rename">Rename playlist</string>
+    <string name="playlist_delete">Delete playlist</string>
+    <string name="playlist_delete_confirm">Delete this local playlist? Your saved cuts will remain intact.</string>
+    <string name="playlist_empty">This playlist has no cuts yet.</string>
+    <string name="playlist_search_hint">Filter cuts in this playlist…</string>
+    <string name="playlist_add_action">Add to Playlist</string>
+    <string name="playlist_already_added">Already added</string>
+    <string name="playlist_added_toast">Added to \"%1$s\".</string>
+    <string name="playlist_removed_toast">Removed from playlist.</string>
+    <string name="playlist_sort_recent">Sort: Recent</string>
+    <string name="playlist_sort_title">Sort: Title</string>
+    <string name="playlist_sort_artist">Sort: Artist</string>
+    <string name="playlist_sort_duration">Sort: Duration</string>
+    <plurals name="playlist_tracks_count">
+        <item quantity="one">%1$d cut</item>
+        <item quantity="other">%1$d cuts</item>
+    </plurals>
+    <string name="action_save">Save</string>
+    <string name="action_create">Create</string>
+    <string name="action_delete">Delete</string>
+
+    <string name="offline_download_action">Download offline</string>
+    <string name="offline_remove_action">Remove offline download</string>
+    <string name="offline_failed">Download failed. Retry.</string>
+    <string name="offline_empty_title">No offline downloads yet.</string>
+    <string name="offline_empty_body">Download Open Audio cuts from their detail sheet or ••• menu for Airplane Mode listening.</string>
+    <string name="offline_deleted_toast">Offline download removed from device.</string>
+
+    <string name="settings_title">Studio Settings</string>
+    <string name="settings_ch_appearance">1. Appearance &amp; Reading</string>
+    <string name="settings_language_label">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_summary">Applies across the app, media notification, home widget, and Android Auto.</string>
+    <string name="settings_theme_label">Theme polarity</string>
+    <string name="settings_theme_room">Listening Room</string>
+    <string name="settings_theme_paper">Sleeve Paper</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_liner_polarity_label">Liner Notes polarity</string>
+    <string name="settings_liner_inherit">Inherit theme</string>
+    <string name="settings_liner_paper">Always Paper</string>
+    <string name="settings_liner_night">Always Night</string>
+    <string name="settings_icon_label">App icon</string>
+    <string name="settings_icon_room">Dark</string>
+    <string name="settings_icon_paper">Sleeve Paper</string>
+    <string name="settings_ambient_bleed">Ambient Bleed glow</string>
+    <string name="settings_micro_grain">OLED micro-grain (2.5%)</string>
+
+    <string name="settings_ch_audio">2. Audio &amp; Playback</string>
+    <string name="settings_gapless_label">Gapless &amp; Preload</string>
+    <string name="settings_gapless_active">Active · Media3 1.11.1</string>
+    <string name="settings_ebu_label">EBU R128 Normalization</string>
+    <string name="settings_sonic_logo">Sonic Logo on session start (Opt-In)</string>
+    <string name="settings_sonic_logo_desc">Brief acoustic fifth (1.35 s, A2/E3) when starting playback.</string>
+
+    <string name="settings_ch_privacy">3. Privacy &amp; Diary</string>
+    <string name="settings_ghost_mode">Ghost Mode (on by default)</string>
+    <string name="settings_ghost_mode_desc">No social tracking or public listening broadcasts without consent.</string>
+    <string name="settings_diary_autolog">Auto-log 70% / 24h</string>
+    <string name="settings_diary_autolog_desc">Prepared for Two-Layer Diary without interrupting playback.</string>
+    <string name="settings_weekly_recap">Weekly Recap (Monday, opt-in)</string>
+
+    <string name="settings_ch_collection">4. Collection &amp; Offline</string>
+    <string name="settings_offline_usage">Saved offline downloads</string>
+    <string name="settings_cache_usage">Temporary audio cache</string>
+    <string name="settings_clear_cache">Clear temporary cache</string>
+    <string name="settings_clear_cache_desc">Frees temporary buffers without touching favorites or downloads.</string>
+    <string name="settings_cache_cleared">Temporary audio cache cleared.</string>
+    <string name="settings_export_shelf">Export Your Shelf (JSON)</string>
+    <string name="settings_export_shelf_desc">Portable backup with cuts, stations, playlists, and followed artists.</string>
+    <string name="settings_export_success">Your Shelf JSON archive was exported.</string>
+    <string name="settings_export_error">Could not save the JSON archive.</string>
+
+    <string name="settings_ch_notifications">5. Notifications</string>
+    <string name="settings_artist_notifications">New releases from artists you follow</string>
+    <string name="settings_artist_notifications_desc">Quiet periodic background check with zero promotions.</string>
+    <string name="notif_channel_releases_name">Artist Releases</string>
+    <string name="notif_channel_releases_desc">Quiet alerts when a followed artist publishes a new cut.</string>
+    <string name="notif_new_release_title">New cut from %1$s</string>
+    <string name="notif_new_release_body">\"%1$s\" is now available on Open Audio.</string>
+
+    <!-- Phase 4: Two-Layer Diary, Atril de Cuatro, Obi Card, First Pressing, Recap, Cast, Auto & Widget -->
+    <string name="diary_ghost_active">Ghost Mode active</string>
+    <string name="diary_ghost_off">Ghost Mode paused</string>
+    <string name="diary_ghost_hint_active">Your Diary stays strictly on-device with zero public broadcasts.</string>
+    <string name="diary_ghost_hint_off">Local logging active for your Weekly Recap and shareable cards.</string>
+    <string name="diary_autolog_badge">Auto 70% / 24h</string>
+    <string name="diary_format_digital">Digital</string>
+    <string name="diary_format_vinyl">Vinyl</string>
+    <string name="diary_format_cd">CD</string>
+    <string name="diary_format_live">Live</string>
+    <string name="diary_entry_title_hint">Album or cut listened</string>
+    <string name="diary_entry_artist_hint">Artist, performer, or venue</string>
+    <string name="diary_entry_note_hint">Short listening note (up to 140 chars)</string>
+    <string name="diary_entry_save">Save to Diary</string>
+    <string name="diary_entry_saved_toast">Listen noted in your Diary.</string>
+    <string name="diary_entry_deleted_toast">Entry removed from Diary.</string>
+    <string name="diary_edit_note">Edit note</string>
+    <plurals name="diary_total_entries">
+        <item quantity="one">%1$d archived listen</item>
+        <item quantity="other">%1$d archived listens</item>
+    </plurals>
+
+    <string name="atril_pin_action">Pin to Stand</string>
+    <string name="atril_unpin_action">Remove from Stand</string>
+    <string name="atril_pinned_toast">Pinned to your Four-Record Stand.</string>
+    <string name="atril_unpinned_toast">Removed from Stand.</string>
+    <string name="atril_edit_mode">Rotate Stand</string>
+    <string name="atril_edit_done">Done</string>
+    <string name="atril_slot_badge">Stand #%1$d</string>
+
+    <string name="first_pressing_numbered_stamp">FIRST PRESSING #%1$03d</string>
+    <string name="first_pressing_window_active">72h Premiere Window</string>
+    <string name="first_pressing_credits_card">9:16 Credits Card</string>
+    <string name="first_pressing_subtitle">Fresh Open Audio release · open from 0 listeners</string>
+
+    <string name="obi_share_title">Obi Card v7.0</string>
+    <string name="obi_aspect_stories">Stories 9:16</string>
+    <string name="obi_aspect_feed">Feed 4:5</string>
+    <string name="obi_theme_room">Listening Room</string>
+    <string name="obi_theme_paper">Sleeve Paper</string>
+    <string name="obi_note_label">Horizontal quote or lyric (max 140)</string>
+    <string name="obi_share_image_cta">Share card</string>
+    <string name="obi_share_link_cta">Share listening link</string>
+    <string name="obi_share_chooser_title">Share from CUT 33</string>
+    <string name="obi_web_bridge_summary">%1$s — %2$s\nFull listen on Open Audio / CUT 33:\n%3$s</string>
+    <string name="obi_rendering_label">Composing editorial plate…</string>
+    <string name="obi_recap_source_label">CUT 33 · Diary</string>
+    <plurals name="obi_recap_cuts_count">
+        <item quantity="one">%1$d cut</item>
+        <item quantity="other">%1$d cuts</item>
+    </plurals>
+
+    <string name="weekly_recap_title">Weekly Recap · Top 6</string>
+    <string name="weekly_recap_subtitle">Last 7 days from your Diary &amp; verified listens</string>
+    <string name="weekly_recap_empty">Complete or note at least one listen this week to generate your Top 6 plate.</string>
+    <string name="weekly_recap_share_cta">Share 9:16 plate</string>
+    <string name="weekly_recap_item_count_subtitle">%1$dx · %2$s</string>
+    <string name="weekly_recap_notif_channel_name">Weekly Recap</string>
+    <string name="weekly_recap_notif_channel_desc">Opt-in Monday editorial listening recap.</string>
+    <string name="weekly_recap_notif_title">Your CUT 33 Weekly Recap</string>
+    <plurals name="weekly_recap_notif_body">
+        <item quantity="one">%1$d record in the past 7 days. Tap to open your Top 6 plate.</item>
+        <item quantity="other">%1$d records in the past 7 days. Tap to open your Top 6 plate.</item>
+    </plurals>
+
+    <string name="cast_output_desc">Cast to speakers or Cast receiver</string>
+    <string name="cast_route_label">Google Cast (%1$s)</string>
+    <string name="cast_route_generic">Google Cast active</string>
+
+    <string name="auto_tab_downloads">Downloads</string>
+    <string name="auto_shelf_saved_feedback">Saved to Your Shelf</string>
+    <string name="auto_shelf_removed_feedback">Removed from Your Shelf</string>
+
+    <string name="widget_cut33_desc">CUT 33 Now Playing &amp; Four-Record Stand home widget</string>
+    <string name="widget_idle_title">On Your Stand</string>
+    <string name="widget_idle_empty">Open CUT 33 to play full cuts and 24/7 radio.</string>
+
+    <!-- Network & playback errors + formatting helpers -->
+    <string name="error_audius_connect">Could not reach Audius nodes.</string>
+    <string name="error_trending">Could not load Open Audio trending cuts.</string>
+    <string name="error_search_cuts">Could not search cuts on Open Audio.</string>
+    <string name="error_search_artists">Could not search artists on Open Audio.</string>
+    <string name="error_invalid_artist_id">Invalid artist identifier.</string>
+    <string name="error_artist_detail">Could not load the artist editorial sheet.</string>
+    <string name="error_artist_not_found">Artist not found on Open Audio.</string>
+    <string name="error_top_radios">Could not load live radio stations.</string>
+    <string name="error_search_radios">Could not search radio stations.</string>
+    <string name="error_no_internet">No internet connection. Check Wi-Fi or mobile data.</string>
+    <string name="error_server_http">Server returned an error (%1$d). Try again.</string>
+    <string name="error_playback_network">Network error during playback. Check your connection.</string>
+    <string name="error_playback_station_offline">This station is not broadcasting right now. Try another station.</string>
+    <string name="error_playback_unavailable">Audio stream is temporarily unavailable.</string>
+    <string name="count_paren_format">%1$s (%2$d)</string>
+    <string name="paren_label_format">%1$s (%2$s)</string>
+    <string name="dot_pair_format">%1$s · %2$s</string>
+    <string name="editorial_quote_format">“%1$s”</string>
 </resources>

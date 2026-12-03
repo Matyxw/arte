@@ -28,3 +28,9 @@
 
 # Room Entities & DAOs
 -keep class com.sonorastream.app.data.local.** { *; }
+
+# Jetpack Glance ActionCallback zero-arg constructors
+-keep class * implements androidx.glance.appwidget.action.ActionCallback {
+    public <init>();
+}
+

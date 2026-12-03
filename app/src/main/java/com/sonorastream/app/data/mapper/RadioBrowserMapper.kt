@@ -2,6 +2,7 @@ package com.sonorastream.app.data.mapper
 
 import com.sonorastream.app.data.remote.radiobrowser.dto.RadioStationDto
 import com.sonorastream.app.domain.model.PlayableItem
+import com.sonorastream.app.domain.model.PlayableItemMetadata
 import com.sonorastream.app.domain.model.StreamType
 import java.util.Locale
 
@@ -9,7 +10,10 @@ import java.util.Locale
  * Mapper puro de RadioStationDto hacia la entidad limpia de dominio PlayableItem.
  * Filtra emisoras sin URL resoluble o marcadas como caídas (`lastCheckOk == 0`).
  */
-fun RadioStationDto.toDomainOrNull(): PlayableItem? {
+fun RadioStationDto.toDomainOrNull(
+    worldwideLabel: String = "Worldwide",
+    activeLocale: Locale = Locale.getDefault()
+): PlayableItem? {
     val cleanUuid = stationUuid.trim()
     val cleanName = name.trim()
     val resolvedStream = urlResolved.trim().ifEmpty { url.trim() }
@@ -22,17 +26,20 @@ fun RadioStationDto.toDomainOrNull(): PlayableItem? {
         return null
     }
 
-    val primaryTag = tags
+    val allTags = tags
         .split(",")
-        .asSequence()
         .map { it.trim() }
-        .firstOrNull { it.isNotEmpty() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+
+    val primaryTag = allTags
+        .firstOrNull()
         ?.replaceFirstChar { ch ->
-            if (ch.isLowerCase()) ch.titlecase(Locale.getDefault()) else ch.toString()
+            if (ch.isLowerCase()) ch.titlecase(activeLocale) else ch.toString()
         }
 
     val countryLabel = country.trim().ifEmpty {
-        countryCode.trim().uppercase(Locale.ROOT).ifEmpty { "Mundial" }
+        countryCode.trim().uppercase(Locale.ROOT).ifEmpty { worldwideLabel }
     }
 
     val formattedSubtitle = buildString {
@@ -53,6 +60,14 @@ fun RadioStationDto.toDomainOrNull(): PlayableItem? {
         artworkUrl = favicon.trim(),
         streamUrl = resolvedStream,
         durationMs = null, // Stream infinito en vivo
-        type = StreamType.LIVE_RADIO
+        type = StreamType.LIVE_RADIO,
+        metadata = PlayableItemMetadata(
+            genre = primaryTag,
+            tags = allTags,
+            country = countryLabel,
+            codec = codec.trim().uppercase(Locale.ROOT).takeIf { it.isNotEmpty() },
+            bitrateKbps = bitrate.takeIf { it > 0 },
+            description = homepage.trim().takeIf { it.isNotEmpty() }
+        )
     )
 }

@@ -19,7 +19,7 @@ inline fun <T, R> AppResult<T>.map(transform: (T) -> R): AppResult<R> = when (th
     is AppResult.Error -> this
 }
 
-inline fun <T> AppResult<T>.getOrDefault(defaultValue: T): T = when (this) {
+fun <T> AppResult<T>.getOrDefault(defaultValue: T): T = when (this) {
     is AppResult.Success -> data
     is AppResult.Error -> defaultValue
 }

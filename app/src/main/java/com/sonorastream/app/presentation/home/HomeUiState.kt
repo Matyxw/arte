@@ -1,15 +1,16 @@
 package com.sonorastream.app.presentation.home
 
+import androidx.annotation.StringRes
+import com.sonorastream.app.R
 import com.sonorastream.app.domain.model.PlayableItem
 
-enum class HomeTab(val label: String) {
-    TRACKS("Canciones"),
-    RADIOS("Radios en Vivo")
+enum class HomeTab(@StringRes val labelRes: Int) {
+    TRACKS(R.string.room_tab_cuts),
+    RADIOS(R.string.room_tab_radios)
 }
 
 data class RadioCountryOption(
-    val code: String,
-    val label: String
+    val code: String
 )
 
 /**
@@ -24,16 +25,60 @@ data class HomeUiState(
     val radios: List<PlayableItem> = emptyList(),
     val isLoadingRadios: Boolean = true,
     val radiosError: String? = null,
+    val favorites: List<PlayableItem> = emptyList(),
+    val pinnedAtrilSlots: List<com.sonorastream.app.domain.model.AtrilSlot> = emptyList(),
+    val pinnedAtrilIds: Set<String> = emptySet(),
     val isRefreshing: Boolean = false
 ) {
+    /**
+     * Bloque "En tu Atril" (2x2): prioriza piezas fijadas en atril_pins (Room),
+     * completando sin duplicados con favoritos y catálogo real hasta 4 piezas.
+     */
+    val atrilItems: List<PlayableItem>
+        get() {
+            val result = LinkedHashMap<String, PlayableItem>(4)
+            pinnedAtrilSlots.sortedBy { it.slotIndex }.forEach { slot ->
+                if (result.size < 4) result[slot.item.id] = slot.item
+            }
+            if (result.size < 4) {
+                favorites.forEach { item ->
+                    if (result.size < 4 && !result.containsKey(item.id)) {
+                        result[item.id] = item
+                    }
+                }
+            }
+            if (result.size < 4) {
+                tracks.forEach { item ->
+                    if (result.size < 4 && !result.containsKey(item.id)) {
+                        result[item.id] = item
+                    }
+                }
+            }
+            if (result.size < 4) {
+                radios.forEach { item ->
+                    if (result.size < 4 && !result.containsKey(item.id)) {
+                        result[item.id] = item
+                    }
+                }
+            }
+            return result.values.toList()
+        }
+
+    /** Selección de la Casa real proveniente del catálogo activo. */
+    val houseSelection: PlayableItem?
+        get() = when (selectedTab) {
+            HomeTab.TRACKS -> tracks.firstOrNull() ?: radios.firstOrNull()
+            HomeTab.RADIOS -> radios.firstOrNull() ?: tracks.firstOrNull()
+        }
+
     companion object {
         val countryOptions = listOf(
-            RadioCountryOption("AR", "Argentina"),
-            RadioCountryOption("ES", "España"),
-            RadioCountryOption("MX", "México"),
-            RadioCountryOption("US", "EE.UU."),
-            RadioCountryOption("GB", "Reino Unido"),
-            RadioCountryOption("BR", "Brasil")
+            RadioCountryOption("AR"),
+            RadioCountryOption("ES"),
+            RadioCountryOption("MX"),
+            RadioCountryOption("US"),
+            RadioCountryOption("GB"),
+            RadioCountryOption("BR")
         )
     }
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Edición física (funda de álbum 1:1 con faja lateral, sin dibujar disco/casete/nota) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M4,4H20V20H4ZM8,4V20M12,10H16.5V14.5H12Z"
+        android:strokeWidth="1.75"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="square"
+        android:strokeLineJoin="miter" />
+</vector>

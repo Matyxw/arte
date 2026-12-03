@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        env:
+          GIT_DEFAULT_HASH: sha256
 
       - name: Set up JDK 17 (Temurin) with Gradle cache
         uses: actions/setup-java@v4
@@ -26,7 +28,7 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Ensure Gradle Wrapper exists and is executable
+      - name: Prepare Gradle Wrapper & Debug Keystore
         shell: bash
         run: |
           if [ ! -f "./gradlew" ] || [ ! -f "gradle/wrapper/gradle-wrapper.jar" ]; then
@@ -39,6 +41,18 @@ jobs:
           fi
           chmod +x gradlew
 
+          if [ ! -f "debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: Ensure Android SDK licenses are accepted
         shell: bash
         run: |
@@ -49,7 +63,7 @@ jobs:
       - name: Build Debug APK
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: ./gradlew assembleDebug --stacktrace --no-daemon
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4

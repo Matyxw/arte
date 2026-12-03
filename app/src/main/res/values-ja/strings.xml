@@ -1,0 +1,397 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CUT 33</string>
+    <string name="brand_wordmark_cut">CUT</string>
+    <string name="legal_attribution">Open Audio / Audius &amp; Radio Browser による正規ストリーミング</string>
+
+    <!-- メインナビゲーション (4タブ) -->
+    <string name="nav_room">リスニングルーム</string>
+    <string name="nav_catalog">カタログ</string>
+    <string name="nav_shelf">シェルフ</string>
+    <string name="nav_diary">ダイアリー</string>
+
+    <!-- プロダクト用語集 v7.0 -->
+    <string name="action_note_listen">聴取を記録</string>
+    <string name="label_house_selection">ハウス・セレクション</string>
+    <string name="label_saved_cuts">保存した楽曲</string>
+    <string name="label_playlists">プレイリスト</string>
+    <string name="label_sequence_mode">再生順</string>
+    <string name="label_album">アルバム</string>
+    <string name="label_cut">カット</string>
+    <string name="action_play_album">アルバムを再生</string>
+    <string name="action_play">再生</string>
+    <string name="action_pause">一時停止</string>
+    <string name="label_up_next">次の曲</string>
+    <string name="label_artist">アーティスト</string>
+    <string name="label_discography_shelved">ディスコグラフィー · 棚蔵</string>
+    <string name="badge_direct_press">ダイレクト・プレス</string>
+    <string name="label_credits">クレジット</string>
+    <string name="label_liner_notes_lyrics">ライナーノーツ &amp; 歌詞</string>
+    <string name="action_share">共有</string>
+    <string name="label_studio_thread">スタジオ・ノート</string>
+    <string name="label_signal_path">信号経路</string>
+    <string name="label_first_pressing">初版プレス</string>
+    <string name="label_shelf_almanac">シェルフ年鑑</string>
+    <string name="label_weekly_recap">週間レコード記録</string>
+
+    <!-- ヘッダーとセクション -->
+    <string name="room_subtitle">全編再生 · Open Audio 音源と 24時間ラジオ</string>
+    <string name="room_stand_title">譜面台の4枚</string>
+    <string name="room_recent_title">新着リリース</string>
+    <string name="room_tab_cuts">カット</string>
+    <string name="room_tab_radios">ライブラジオ</string>
+    <string name="theme_switch_to_paper">ペーパー調へ切替</string>
+    <string name="theme_switch_to_room">リスニングルームへ切替</string>
+
+    <!-- 検索 / カタログ -->
+    <string name="search_placeholder_primary">アルバム、レーベル、プロデューサー、年号を検索…</string>
+    <string name="search_placeholder_hint">例: \"Blue Note\"、\"Nigel Godrich\"、\"1973\"…</string>
+    <string name="search_placeholder_credits">その盤でドラムを叩いたのは誰か</string>
+    <string name="search_explore_genres">ジャンルや放送局から探す</string>
+    <string name="search_clear">検索をクリア</string>
+    <string name="filter_all">すべて</string>
+    <string name="filter_cuts">カット</string>
+    <string name="filter_radios">ライブラジオ</string>
+    <string name="search_section_cuts">フルレングス音源 · OPEN AUDIO</string>
+    <string name="search_section_radios">ライブラジオ · RADIO BROWSER</string>
+    <string name="genre_rock">ロック</string>
+    <string name="genre_electronic">エレクトロニック</string>
+    <string name="genre_ambient">アンビエント</string>
+    <string name="genre_jazz">ジャズ</string>
+    <string name="genre_hiphop">ヒップホップ</string>
+    <string name="genre_lofi">ローファイ</string>
+    <string name="genre_classical">クラシック</string>
+    <string name="genre_soul">ソウル</string>
+    <string name="radio_country_worldwide">世界全域</string>
+
+    <!-- シェルフ & ダイアリー -->
+    <plurals name="shelf_saved_count">
+        <item quantity="other">ローカルのシェルフに %1$d 作品</item>
+    </plurals>
+    <string name="shelf_save">シェルフに保存</string>
+    <string name="shelf_remove">シェルフから外す</string>
+    <string name="diary_subtitle">個人の聴取アーカイブ · Ghost Mode 有効</string>
+    <string name="diary_ghost_mode">Ghost Mode</string>
+    <string name="diary_two_layer_hint">24時間以内に正規盤の70%以上を聴き終えた作品は、再生を妨げずここに静かに記録されます。</string>
+
+    <!-- プレーヤー / ステージ / 溝 -->
+    <string name="player_live_247">ライブラジオ 24/7</string>
+    <string name="player_full_session">再生中の盤</string>
+    <string name="player_continuous_stream">連続ストリーミング</string>
+    <string name="player_collapse">プレーヤーを折りたたむ</string>
+    <string name="player_previous">前へ</string>
+    <string name="player_next">次へ</string>
+    <string name="badge_live">LIVE</string>
+    <string name="scrubber_seek_label">再生位置</string>
+
+    <!-- ステータスと編集マイクロコピー v7.0 -->
+    <string name="empty_shelf_title">シェルフは空です。</string>
+    <string name="empty_shelf_body">最初のアルバムを保存するか、カタログからコレクションを始めましょう。</string>
+    <string name="empty_diary_title">ダイアリーにまだ記録がありません。</string>
+    <string name="empty_diary_body">アルバムを聴き終えるか、レコードやライブの聴取を手動で記録してください。</string>
+    <string name="empty_search_title">「%1$s」はカタログに見つかりません。</string>
+    <string name="empty_search_body">レーベル名、プロデューサー、またはリリース年での検索をお試しください。</string>
+    <string name="empty_room_cuts_title">再生可能なカットがありません。</string>
+    <string name="empty_room_cuts_body">下に引いてリスニングルームのカタログを更新してください。</string>
+    <string name="empty_room_radios_title">受信可能な局がありません。</string>
+    <string name="empty_room_radios_body">別の国を選ぶか、放送局一覧を更新してください。</string>
+    <string name="offline_title">信号が途絶えました。</string>
+    <string name="offline_body">ダウンロード済みの盤はシェルフでそのまま聴けます。バックグラウンドで再接続します。</string>
+    <string name="buffering_lossless">無損失ストリームを読み込み中…</string>
+    <string name="audio_output_disconnected">オーディオ出力が切断されました。再生を一時停止しました。</string>
+    <string name="rights_unavailable">権利者の許諾条件により、この地域では再生できません。</string>
+    <string name="offline_saving">端末へ保存中 (%1$d%%)</string>
+    <string name="offline_ready">オフラインで再生できます。</string>
+    <plurals name="queue_confirm">
+        <item quantity="other">次のキューに %1$d 曲あります。現在のキューを置き換えますか、次に追加しますか。</item>
+    </plurals>
+    <string name="cast_signal_notice">Google Cast で送信中 (≤ 24-bit/96 kHz)。レシーバー側ではギャップレスと EBU R128 は無効になります。</string>
+    <string name="action_retry">再試行</string>
+
+    <!-- Phase 2 -->
+    <string name="room_curator_note_cut">Open Audio マスター音源のノーカット連続再生。譜面台からそのままお聴きください。</string>
+    <string name="room_curator_note_radio">過度なDSPを挟まない素直なライブ放送パススルーです。</string>
+    <string name="room_curator_signature">ライブ選盤 · 実在カタログ</string>
+    <string name="room_settings_desc">設定</string>
+    <string name="room_settings_soon">スタジオ設定の詳細は次期アップデートで公開されます。音響設定はプレーヤー内の信号経路をご利用ください。</string>
+    <string name="room_atril_empty">シェルフに保存するかルームを更新して譜面台を満たしてください。</string>
+    <string name="detail_back">戻る</string>
+    <string name="detail_technical_sheet">技術仕様 &amp; クレジット</string>
+    <string name="detail_source_label">配信元</string>
+    <string name="detail_artist_label">アーティスト / 演奏者</string>
+    <string name="detail_handle_label">識別子</string>
+    <string name="detail_genre_mood">ジャンル・趣</string>
+    <string name="detail_release_date">リリース日</string>
+    <string name="detail_country_label">出身・地域</string>
+    <string name="detail_stream_codec">コーデック / 伝送</string>
+    <string name="detail_tags_label">タグ</string>
+    <string name="detail_notes_label">ライナー &amp; 制作ノート</string>
+    <string name="detail_no_author_notes">権利者による追加のライナーノーツは登録されていません。</string>
+    <string name="stage_mode_stand">譜面台</string>
+    <string name="stage_mode_liner">ライナー &amp; 解説</string>
+    <string name="stage_mode_up_next">次の曲</string>
+    <string name="stage_paper_toggle">ペーパー</string>
+    <string name="stage_night_toggle">ナイト</string>
+    <string name="stage_jump_back_10">-10秒</string>
+    <string name="stage_jump_forward_10">+10秒</string>
+    <string name="stage_shuffle_desc">シャッフル</string>
+    <string name="stage_repeat_desc">リピート</string>
+    <string name="stage_more_desc">その他の操作</string>
+    <string name="queue_action_play_now">今すぐ再生</string>
+    <string name="queue_action_play_next">次に再生</string>
+    <string name="queue_action_add_end">キューの最後に追加</string>
+    <string name="queue_action_open_detail">仕様とクレジットを見る</string>
+    <string name="queue_action_signal_path">信号経路を確認</string>
+    <string name="queue_replace_title">手動キュー再生中</string>
+    <string name="queue_replace_confirm">キューを置換</string>
+    <string name="queue_replace_append">次に追加</string>
+    <string name="queue_cancel">キャンセル</string>
+    <string name="queue_empty">このセッションに待機中の曲はありません。</string>
+    <string name="queue_move_up">上へ移動</string>
+    <string name="queue_move_down">下へ移動</string>
+    <string name="queue_remove_item">キューから削除</string>
+    <string name="queue_added_next">次の再生に追加しました。</string>
+    <string name="queue_added_end">キューの末尾に追加しました。</string>
+    <string name="signal_path_title">実測信号経路</string>
+    <string name="signal_path_codec">コーデック / MIME</string>
+    <string name="signal_path_sample_rate">サンプリング周波数</string>
+    <string name="signal_path_bitrate">ビットレート</string>
+    <string name="signal_path_channels">チャンネル</string>
+    <string name="signal_path_stream_kind">伝送モード</string>
+    <string name="signal_path_ebu_status">EBU R128 ラウドネス正規化</string>
+    <string name="signal_path_output_route">出力経路</string>
+    <string name="signal_path_route_os">OS ミキサー</string>
+    <string name="signal_path_route_usb_bitperfect">Bit-Perfect USB</string>
+    <string name="signal_path_route_usb_negotiated">USB DAC 調停済み</string>
+    <string name="signal_path_live_mode">ライブラジオ (非キャッシュ)</string>
+    <string name="signal_path_vod_mode">オンデマンド (ギャップレス + 先読み)</string>
+    <string name="signal_ebu_album">アルバム基準</string>
+    <string name="signal_ebu_cut">トラック基準</string>
+    <string name="signal_ebu_off">オフ</string>
+    <string name="signal_ebu_bypass_live">自動バイパス (ライブ放送)</string>
+    <string name="signal_ebu_bypass_usb">自動バイパス (USB ダイレクト)</string>
+    <string name="signal_usb_toggle_title">USB ダイレクトモード (Android 14+)</string>
+    <string name="signal_usb_supported">Bit-perfect 対応の USB DAC を検出しました。</string>
+    <string name="signal_usb_negotiated_desc">USB DAC 接続中。ネイティブ周波数を交渉しています。</string>
+    <string name="signal_usb_unsupported">対応 USB DAC が未接続のため OS ミキサーを使用します。</string>
+    <string name="signal_usb_api_old">Android 14 (API 34) 以上が必要です。</string>
+    <string name="signal_seekprint_toggle">Seekprint スクラバー (波形表示)</string>
+    <string name="signal_badge_cast">CAST</string>
+    <string name="signal_badge_usb">USB</string>
+    <string name="signal_badge_live">LIVE</string>
+    <string name="signal_badge_audio">AUDIO</string>
+    <string name="signal_rate_khz">%1$s kHz</string>
+    <string name="signal_bitrate_kbps">%1$d kbps</string>
+    <plurals name="signal_channels_count">
+        <item quantity="other">%1$d ch</item>
+    </plurals>
+    <string name="row_play_now_desc">%1$s を再生</string>
+    <string name="row_more_actions_desc">%1$s の操作</string>
+
+    <!-- Phase 3 -->
+    <string name="action_go_to_artist">アーティストへ</string>
+    <string name="artist_follow_action">作品をフォロー</string>
+    <string name="artist_following_action">フォロー中</string>
+    <string name="artist_cuts_section">OPEN AUDIO の収録曲</string>
+    <string name="artist_collections_section">アルバム・プレイリスト</string>
+    <string name="artist_no_bio">このアーティストの略歴は登録されていません。</string>
+    <string name="artist_empty_cuts">現在公開中の楽曲はありません。</string>
+    <string name="artist_independent_fallback">インディペンデント・アーティスト</string>
+    <plurals name="artist_tracks_count">
+        <item quantity="other">%1$d 曲</item>
+    </plurals>
+    <string name="artist_album_tag">アルバム</string>
+    <string name="artist_playlist_tag">プレイリスト</string>
+
+    <string name="search_section_artists">アーティスト · OPEN AUDIO</string>
+    <string name="search_filter_artists">アーティスト</string>
+    <string name="search_door_scenes">シーンとジャンル</string>
+    <string name="search_door_countries">国・地域の放送局 (ライブラジオ)</string>
+    <string name="search_recent_title">最近の検索</string>
+    <string name="search_recent_clear">履歴を消去</string>
+
+    <string name="shelf_tab_cuts">保存した曲</string>
+    <string name="shelf_tab_radios">放送局</string>
+    <string name="shelf_tab_playlists">プレイリスト</string>
+    <string name="shelf_tab_downloads">オフライン済み</string>
+    <plurals name="shelf_followed_artists_title">
+        <item quantity="other">フォロー中のアーティスト (%1$d)</item>
+    </plurals>
+    <string name="shelf_followed_artists_empty">アーティスト詳細からフォローすると、ここからすぐ開けます。</string>
+    <string name="shelf_view_covers">ジャケット表示</string>
+    <string name="shelf_view_spines">背表紙表示</string>
+    <string name="playlist_create">新規プレイリスト</string>
+    <string name="playlist_name_hint">プレイリスト名</string>
+    <string name="playlist_rename">名前を変更</string>
+    <string name="playlist_delete">プレイリストを削除</string>
+    <string name="playlist_delete_confirm">このローカルプレイリストを削除しますか。保存済みの曲は残ります。</string>
+    <string name="playlist_empty">このプレイリストにはまだ曲がありません。</string>
+    <string name="playlist_search_hint">プレイリスト内の曲を絞り込む…</string>
+    <string name="playlist_add_action">プレイリストに追加</string>
+    <string name="playlist_already_added">追加済み</string>
+    <string name="playlist_added_toast">「%1$s」に追加しました。</string>
+    <string name="playlist_removed_toast">プレイリストから外しました。</string>
+    <string name="playlist_sort_recent">並び: 追加順</string>
+    <string name="playlist_sort_title">並び: タイトル</string>
+    <string name="playlist_sort_artist">並び: アーティスト</string>
+    <string name="playlist_sort_duration">並び: 再生時間</string>
+    <plurals name="playlist_tracks_count">
+        <item quantity="other">%1$d 曲</item>
+    </plurals>
+    <string name="action_save">保存</string>
+    <string name="action_create">作成</string>
+    <string name="action_delete">削除</string>
+
+    <string name="offline_download_action">オフライン保存</string>
+    <string name="offline_remove_action">オフライン保存を削除</string>
+    <string name="offline_failed">保存に失敗しました。再試行してください。</string>
+    <string name="offline_empty_title">オフライン保存された曲はありません。</string>
+    <string name="offline_empty_body">詳細画面や ••• メニューから Open Audio の曲を保存すると機内モードでも聴けます。</string>
+    <string name="offline_deleted_toast">端末からオフライン保存を削除しました。</string>
+
+    <string name="settings_title">スタジオ設定</string>
+    <string name="settings_ch_appearance">1. 外観と閲覧</string>
+    <string name="settings_language_label">言語</string>
+    <string name="settings_language_system">システムの既定</string>
+    <string name="settings_language_summary">アプリ本体、通知、ウィジェット、Android Auto に反映されます。</string>
+    <string name="settings_theme_label">テーマ基調</string>
+    <string name="settings_theme_room">Listening Room</string>
+    <string name="settings_theme_paper">Sleeve ペーパー</string>
+    <string name="settings_theme_system">システム連動</string>
+    <string name="settings_liner_polarity_label">ライナーノーツ基調</string>
+    <string name="settings_liner_inherit">テーマに従う</string>
+    <string name="settings_liner_paper">常にペーパー</string>
+    <string name="settings_liner_night">常にナイト</string>
+    <string name="settings_icon_label">アプリアイコン</string>
+    <string name="settings_icon_room">ダーク</string>
+    <string name="settings_icon_paper">Sleeve ペーパー</string>
+    <string name="settings_ambient_bleed">環境光 (Ambient Bleed)</string>
+    <string name="settings_micro_grain">OLED 微粒子 (2.5%)</string>
+
+    <string name="settings_ch_audio">2. オーディオと再生</string>
+    <string name="settings_gapless_label">ギャップレス再生と先読み</string>
+    <string name="settings_gapless_active">有効 · Media3 1.11.1</string>
+    <string name="settings_ebu_label">EBU R128 ラウドネス正規化</string>
+    <string name="settings_sonic_logo">起動時の Sonic Logo (任意)</string>
+    <string name="settings_sonic_logo_desc">再生開始時に短い5度音響パルス (1.35秒, A2/E3) を鳴らします。</string>
+
+    <string name="settings_ch_privacy">3. プライバシーとダイアリー</string>
+    <string name="settings_ghost_mode">Ghost Mode (既定で有効)</string>
+    <string name="settings_ghost_mode_desc">同意のないソーシャル追跡や聴取履歴の外部公開を行いません。</string>
+    <string name="settings_diary_autolog">自動記録 70% / 24時間</string>
+    <string name="settings_diary_autolog_desc">再生を妨げずに二層ダイアリーへ記録します。</string>
+    <string name="settings_weekly_recap">週間まとめ (月曜・任意)</string>
+
+    <string name="settings_ch_collection">4. コレクションとオフライン</string>
+    <string name="settings_offline_usage">保存済みオフライン容量</string>
+    <string name="settings_cache_usage">一時オーディオキャッシュ</string>
+    <string name="settings_clear_cache">一時キャッシュを消去</string>
+    <string name="settings_clear_cache_desc">お気に入りや保存済み音源を消さずに一時バッファを解放します。</string>
+    <string name="settings_cache_cleared">一時キャッシュを解放しました。</string>
+    <string name="settings_export_shelf">シェルフを書き出す (JSON)</string>
+    <string name="settings_export_shelf_desc">楽曲、放送局、プレイリスト、フォロー済みアーティストのバックアップ。</string>
+    <string name="settings_export_success">シェルフの JSON アーカイブを書き出しました。</string>
+    <string name="settings_export_error">JSON ファイルを保存できませんでした。</string>
+
+    <string name="settings_ch_notifications">5. 通知</string>
+    <string name="settings_artist_notifications">フォロー中アーティストの新着リリース</string>
+    <string name="settings_artist_notifications_desc">広告や宣伝を含まない控えめなバックグラウンド確認。</string>
+    <string name="notif_channel_releases_name">アーティストの新着</string>
+    <string name="notif_channel_releases_desc">フォロー中のアーティストが新曲を公開した際の静かな通知。</string>
+    <string name="notif_new_release_title">%1$s の新着カット</string>
+    <string name="notif_new_release_body">「%1$s」が Open Audio で公開されました。</string>
+
+    <!-- Phase 4 -->
+    <string name="diary_ghost_active">Ghost Mode 有効</string>
+    <string name="diary_ghost_off">Ghost Mode 一時停止</string>
+    <string name="diary_ghost_hint_active">ダイアリーはこの端末内のみに保存され、外部へ送信されません。</string>
+    <string name="diary_ghost_hint_off">週間まとめと共有カード用のローカル記録が有効です。</string>
+    <string name="diary_autolog_badge">自動 70% / 24h</string>
+    <string name="diary_format_digital">デジタル</string>
+    <string name="diary_format_vinyl">アナログ盤</string>
+    <string name="diary_format_cd">CD</string>
+    <string name="diary_format_live">ライブ公演</string>
+    <string name="diary_entry_title_hint">聴いたアルバムまたは曲名</string>
+    <string name="diary_entry_artist_hint">アーティスト・演奏者・会場</string>
+    <string name="diary_entry_note_hint">短い聴取メモ (140文字まで)</string>
+    <string name="diary_entry_save">ダイアリーに保存</string>
+    <string name="diary_entry_saved_toast">聴取記録をダイアリーに保存しました。</string>
+    <string name="diary_entry_deleted_toast">ダイアリーから記録を削除しました。</string>
+    <string name="diary_edit_note">メモを編集</string>
+    <plurals name="diary_total_entries">
+        <item quantity="other">%1$d 件の聴取アーカイブ</item>
+    </plurals>
+
+    <string name="atril_pin_action">譜面台に固定</string>
+    <string name="atril_unpin_action">譜面台から外す</string>
+    <string name="atril_pinned_toast">4枚の譜面台に固定しました。</string>
+    <string name="atril_unpinned_toast">譜面台から外しました。</string>
+    <string name="atril_edit_mode">譜面台を入れ替え</string>
+    <string name="atril_edit_done">完了</string>
+    <string name="atril_slot_badge">譜面台 #%1$d</string>
+
+    <string name="first_pressing_numbered_stamp">初版プレス #%1$03d</string>
+    <string name="first_pressing_window_active">公開72時間枠</string>
+    <string name="first_pressing_credits_card">9:16 クレジットカード</string>
+    <string name="first_pressing_subtitle">Open Audio 新着リリース · 0リスナーから公開</string>
+
+    <string name="obi_share_title">帯カード v7.0</string>
+    <string name="obi_aspect_stories">Stories 9:16</string>
+    <string name="obi_aspect_feed">Feed 4:5</string>
+    <string name="obi_theme_room">リスニングルーム</string>
+    <string name="obi_theme_paper">コットンペーパー</string>
+    <string name="obi_note_label">横書きの引用・一節 (最大140文字)</string>
+    <string name="obi_share_image_cta">図版を共有</string>
+    <string name="obi_share_link_cta">聴取リンクを共有</string>
+    <string name="obi_share_chooser_title">CUT 33 から共有</string>
+    <string name="obi_web_bridge_summary">%1$s — %2$s\nOpen Audio / CUT 33 で全編を聴く:\n%3$s</string>
+    <string name="obi_rendering_label">編集プレートを組版中…</string>
+    <string name="obi_recap_source_label">CUT 33 · ダイアリー</string>
+    <plurals name="obi_recap_cuts_count">
+        <item quantity="other">%1$d 曲</item>
+    </plurals>
+
+    <string name="weekly_recap_title">週間まとめ · Top 6</string>
+    <string name="weekly_recap_subtitle">直近7日間のダイアリーと実聴取記録</string>
+    <string name="weekly_recap_empty">今週1曲以上を聴き終えるか記録すると Top 6 プレートが作成されます。</string>
+    <string name="weekly_recap_share_cta">9:16 プレートを共有</string>
+    <string name="weekly_recap_item_count_subtitle">%1$d回 · %2$s</string>
+    <string name="weekly_recap_notif_channel_name">週間まとめ</string>
+    <string name="weekly_recap_notif_channel_desc">毎週月曜日の任意編集まとめ通知。</string>
+    <string name="weekly_recap_notif_title">CUT 33 週間まとめ</string>
+    <plurals name="weekly_recap_notif_body">
+        <item quantity="other">過去7日間に %1$d 作品の記録。タップして Top 6 プレートを開きます。</item>
+    </plurals>
+
+    <string name="cast_output_desc">スピーカーまたは Cast 端末へ送信</string>
+    <string name="cast_route_label">Google Cast (%1$s)</string>
+    <string name="cast_route_generic">Google Cast 接続中</string>
+
+    <string name="auto_tab_downloads">ダウンロード</string>
+    <string name="auto_shelf_saved_feedback">シェルフに保存しました</string>
+    <string name="auto_shelf_removed_feedback">シェルフから外しました</string>
+
+    <string name="widget_cut33_desc">ホーム画面の CUT 33 プレーヤーと譜面台の4枚</string>
+    <string name="widget_idle_title">譜面台の4枚</string>
+    <string name="widget_idle_empty">CUT 33 を開いてフル楽曲と 24時間ラジオを再生。</string>
+
+    <!-- エラーと整形ヘルパー -->
+    <string name="error_audius_connect">Audius ノードへ接続できませんでした。</string>
+    <string name="error_trending">Open Audio の注目カットを読み込めませんでした。</string>
+    <string name="error_search_cuts">Open Audio の楽曲検索でエラーが発生しました。</string>
+    <string name="error_search_artists">Open Audio のアーティスト検索でエラーが発生しました。</string>
+    <string name="error_invalid_artist_id">アーティスト ID が無効です。</string>
+    <string name="error_artist_detail">アーティストの編集シートを読み込めませんでした。</string>
+    <string name="error_artist_not_found">Open Audio に該当アーティストが見つかりません。</string>
+    <string name="error_top_radios">ライブラジオ局を取得できませんでした。</string>
+    <string name="error_search_radios">ラジオ局の検索でエラーが発生しました。</string>
+    <string name="error_no_internet">インターネットに接続されていません。Wi-Fi またはモバイル回線をご確認ください。</string>
+    <string name="error_server_http">サーバーエラー (%1$d) が発生しました。再度お試しください。</string>
+    <string name="error_playback_network">再生中にネットワークエラーが発生しました。接続をご確認ください。</string>
+    <string name="error_playback_station_offline">この放送局は現在配信していません。別の局をお試しください。</string>
+    <string name="error_playback_unavailable">音声ストリームが一時的に利用できません。</string>
+    <string name="count_paren_format">%1$s (%2$d)</string>
+    <string name="paren_label_format">%1$s (%2$s)</string>
+    <string name="dot_pair_format">%1$s · %2$s</string>
+    <string name="editorial_quote_format">「%1$s」</string>
+</resources>

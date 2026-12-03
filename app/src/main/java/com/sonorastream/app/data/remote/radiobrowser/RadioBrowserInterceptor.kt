@@ -21,7 +21,7 @@ class RadioBrowserInterceptor : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
-        val userAgent = "SonoraStream/${BuildConfig.VERSION_NAME} (Android; Media3)"
+        val userAgent = "Cut33/${BuildConfig.VERSION_NAME} (Android; Media3)"
 
         var lastException: IOException? = null
 

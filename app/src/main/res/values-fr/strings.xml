@@ -1,0 +1,406 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CUT 33</string>
+    <string name="brand_wordmark_cut">CUT</string>
+    <string name="legal_attribution">Écoute légale via Open Audio / Audius &amp; Radio Browser</string>
+
+    <!-- Navigation principale (4 destinations) -->
+    <string name="nav_room">Le Salon</string>
+    <string name="nav_catalog">Catalogue</string>
+    <string name="nav_shelf">Votre Étagère</string>
+    <string name="nav_diary">Journal</string>
+
+    <!-- Glossaire produit v7.0 -->
+    <string name="action_note_listen">Noter l’écoute</string>
+    <string name="label_house_selection">Sélection de la Maison</string>
+    <string name="label_saved_cuts">Pistes Enregistrées</string>
+    <string name="label_playlists">Playlists</string>
+    <string name="label_sequence_mode">Séquence</string>
+    <string name="label_album">Album</string>
+    <string name="label_cut">Piste</string>
+    <string name="action_play_album">Écouter l’Album</string>
+    <string name="action_play">Écouter</string>
+    <string name="action_pause">Pause</string>
+    <string name="label_up_next">À Suivre</string>
+    <string name="label_artist">Artiste</string>
+    <string name="label_discography_shelved">Discographie · En Rayon</string>
+    <string name="badge_direct_press">Gravure Directe</string>
+    <string name="label_credits">Crédits</string>
+    <string name="label_liner_notes_lyrics">Livret &amp; Paroles</string>
+    <string name="action_share">Partager</string>
+    <string name="label_studio_thread">Fil de Studio</string>
+    <string name="label_signal_path">Chaîne du Signal</string>
+    <string name="label_first_pressing">Premier Tirage</string>
+    <string name="label_shelf_almanac">Almanach d’Étagère</string>
+    <string name="label_weekly_recap">Bilan Hebdomadaire</string>
+
+    <!-- En-têtes et sections -->
+    <string name="room_subtitle">Écoute intégrale · Pistes Open Audio et Radios 24/7</string>
+    <string name="room_stand_title">Sur le Pupitre</string>
+    <string name="room_recent_title">Parutions Récentes</string>
+    <string name="room_tab_cuts">Pistes</string>
+    <string name="room_tab_radios">Radios en Direct</string>
+    <string name="theme_switch_to_paper">Passer au Papier</string>
+    <string name="theme_switch_to_room">Passer au Salon Nocturne</string>
+
+    <!-- Recherche / Catalogue -->
+    <string name="search_placeholder_primary">Rechercher un album, label, producteur ou année…</string>
+    <string name="search_placeholder_hint">Essayez \"Blue Note\", \"Nigel Godrich\" ou \"1973\"…</string>
+    <string name="search_placeholder_credits">Qui jouait de la batterie sur ce disque ?</string>
+    <string name="search_explore_genres">Explorer par genre ou station</string>
+    <string name="search_clear">Effacer la recherche</string>
+    <string name="filter_all">Tout</string>
+    <string name="filter_cuts">Pistes</string>
+    <string name="filter_radios">Radios en Direct</string>
+    <string name="search_section_cuts">PISTES INTÉGRALES · OPEN AUDIO</string>
+    <string name="search_section_radios">RADIOS EN DIRECT · RADIO BROWSER</string>
+    <string name="genre_rock">Rock</string>
+    <string name="genre_electronic">Électronique</string>
+    <string name="genre_ambient">Ambient</string>
+    <string name="genre_jazz">Jazz</string>
+    <string name="genre_hiphop">Hip-Hop</string>
+    <string name="genre_lofi">Lo-Fi</string>
+    <string name="genre_classical">Classique</string>
+    <string name="genre_soul">Soul</string>
+    <string name="radio_country_worldwide">Monde entier</string>
+
+    <!-- Étagère & Journal -->
+    <plurals name="shelf_saved_count">
+        <item quantity="one">%1$d pièce sur votre étagère locale</item>
+        <item quantity="other">%1$d pièces sur votre étagère locale</item>
+    </plurals>
+    <string name="shelf_save">Ajouter à l’Étagère</string>
+    <string name="shelf_remove">Retirer de l’Étagère</string>
+    <string name="diary_subtitle">Archive personnelle d’écoute · Ghost Mode actif</string>
+    <string name="diary_ghost_mode">Ghost Mode</string>
+    <string name="diary_two_layer_hint">Les albums écoutés à 70 % de leur Édition Canonique sous 24 h figurent ici sans interrompre l’écoute.</string>
+
+    <!-- Lecteur / Scène / El Surco -->
+    <string name="player_live_247">RADIO EN DIRECT 24/7</string>
+    <string name="player_full_session">SUR LE PUPITRE</string>
+    <string name="player_continuous_stream">Flux continu</string>
+    <string name="player_collapse">Réduire le lecteur</string>
+    <string name="player_previous">Précédent</string>
+    <string name="player_next">Suivant</string>
+    <string name="badge_live">EN DIRECT</string>
+    <string name="scrubber_seek_label">Position de lecture</string>
+
+    <!-- États et micro-textes v7.0 -->
+    <string name="empty_shelf_title">Votre étagère est vide.</string>
+    <string name="empty_shelf_body">Enregistrez votre premier album ou ouvrez le Catalogue pour lancer votre collection.</string>
+    <string name="empty_diary_title">Aucun disque dans votre journal pour l’instant.</string>
+    <string name="empty_diary_body">Terminez un album ou notez une écoute vinyle ou concert pour commencer votre archive.</string>
+    <string name="empty_search_title">Aucun résultat pour « %1$s » au catalogue.</string>
+    <string name="empty_search_body">Essayez par maison de disques, producteur ou année de parution.</string>
+    <string name="empty_room_cuts_title">Aucune piste disponible.</string>
+    <string name="empty_room_cuts_body">Tirez vers le bas pour actualiser le catalogue du Salon.</string>
+    <string name="empty_room_radios_title">Aucune station active.</string>
+    <string name="empty_room_radios_body">Essayez un autre pays ou actualisez la liste.</string>
+    <string name="offline_title">Signal interrompu.</string>
+    <string name="offline_body">Vos disques téléchargés restent prêts sur Votre Étagère. Reconnexion discrète.</string>
+    <string name="buffering_lossless">Chargement du flux intégral…</string>
+    <string name="audio_output_disconnected">Sortie audio déconnectée. Lecture en pause.</string>
+    <string name="rights_unavailable">Cette piste n’est pas disponible dans votre région selon la licence du titulaire.</string>
+    <string name="offline_saving">Enregistrement local (%1$d%%)</string>
+    <string name="offline_ready">Disponible hors ligne.</string>
+    <plurals name="queue_confirm">
+        <item quantity="one">Vous avez %1$d piste dans À Suivre. Remplacer la file ou lire ensuite ?</item>
+        <item quantity="other">Vous avez %1$d pistes dans À Suivre. Remplacer la file ou lire ensuite ?</item>
+    </plurals>
+    <string name="cast_signal_notice">Diffusion via Google Cast (≤ 24-bit/96 kHz). Lecture gapless et EBU R128 désactivées sur le récepteur.</string>
+    <string name="action_retry">Réessayer</string>
+
+    <!-- Phase 2 -->
+    <string name="room_curator_note_cut">Écoute continue directe du master Open Audio. Lancez la lecture depuis le pupitre sans détour.</string>
+    <string name="room_curator_note_radio">Diffusion directe en continu, sans coupure ni traitement agressif.</string>
+    <string name="room_curator_signature">Sélection en direct · Catalogue réel</string>
+    <string name="room_settings_desc">Réglages</string>
+    <string name="room_settings_soon">Les Réglages complets arrivent prochainement. Utilisez Chaîne du Signal dans le lecteur pour l’audio.</string>
+    <string name="room_atril_empty">Ajoutez des pièces à Votre Étagère ou actualisez Le Salon pour garnir le pupitre.</string>
+    <string name="detail_back">Retour</string>
+    <string name="detail_technical_sheet">Fiche Technique &amp; Crédits</string>
+    <string name="detail_source_label">Source réelle</string>
+    <string name="detail_artist_label">Artiste / Interprète</string>
+    <string name="detail_handle_label">Identifiant</string>
+    <string name="detail_genre_mood">Genre et caractère</string>
+    <string name="detail_release_date">Parution</string>
+    <string name="detail_country_label">Origine</string>
+    <string name="detail_stream_codec">Codec / Flux</string>
+    <string name="detail_tags_label">Étiquettes</string>
+    <string name="detail_notes_label">Notes de l’auteur</string>
+    <string name="detail_no_author_notes">Le titulaire n’a pas fourni de livret ni de notes supplémentaires pour cette diffusion.</string>
+    <string name="stage_mode_stand">Pupitre</string>
+    <string name="stage_mode_liner">Livret &amp; Notes</string>
+    <string name="stage_mode_up_next">À Suivre</string>
+    <string name="stage_paper_toggle">Papier</string>
+    <string name="stage_night_toggle">Nocturne</string>
+    <string name="stage_jump_back_10">-10 s</string>
+    <string name="stage_jump_forward_10">+10 s</string>
+    <string name="stage_shuffle_desc">Aléatoire</string>
+    <string name="stage_repeat_desc">Répéter</string>
+    <string name="stage_more_desc">Plus d’actions</string>
+    <string name="queue_action_play_now">Lire maintenant</string>
+    <string name="queue_action_play_next">Lire ensuite</string>
+    <string name="queue_action_add_end">Ajouter en fin de file</string>
+    <string name="queue_action_open_detail">Ouvrir fiche et crédits</string>
+    <string name="queue_action_signal_path">Inspecter la Chaîne du Signal</string>
+    <string name="queue_replace_title">File manuelle active</string>
+    <string name="queue_replace_confirm">Remplacer la file</string>
+    <string name="queue_replace_append">Lire ensuite</string>
+    <string name="queue_cancel">Annuler</string>
+    <string name="queue_empty">Aucune piste à venir dans cette session.</string>
+    <string name="queue_move_up">Monter la piste</string>
+    <string name="queue_move_down">Descendre la piste</string>
+    <string name="queue_remove_item">Retirer de la file</string>
+    <string name="queue_added_next">Ajouté pour lecture suivante.</string>
+    <string name="queue_added_end">Ajouté en fin de file.</string>
+    <string name="signal_path_title">Chaîne du Signal Réelle</string>
+    <string name="signal_path_codec">Codec / MIME</string>
+    <string name="signal_path_sample_rate">Échantillonnage</string>
+    <string name="signal_path_bitrate">Débit</string>
+    <string name="signal_path_channels">Canaux</string>
+    <string name="signal_path_stream_kind">Mode de flux</string>
+    <string name="signal_path_ebu_status">Normalisation EBU R128</string>
+    <string name="signal_path_output_route">Sortie physique</string>
+    <string name="signal_path_route_os">Mixeur Système</string>
+    <string name="signal_path_route_usb_bitperfect">USB Bit-Perfect</string>
+    <string name="signal_path_route_usb_negotiated">DAC USB Négocié</string>
+    <string name="signal_path_live_mode">Radio en direct (sans cache)</string>
+    <string name="signal_path_vod_mode">À la demande (Gapless + Préchargement)</string>
+    <string name="signal_ebu_album">Par Album</string>
+    <string name="signal_ebu_cut">Par Piste</string>
+    <string name="signal_ebu_off">Désactivée</string>
+    <string name="signal_ebu_bypass_live">Bypass automatique (Direct)</string>
+    <string name="signal_ebu_bypass_usb">Bypass automatique (USB Direct)</string>
+    <string name="signal_usb_toggle_title">Mode Direct USB (Android 14+)</string>
+    <string name="signal_usb_supported">DAC USB avec attributs bit-perfect détecté.</string>
+    <string name="signal_usb_negotiated_desc">DAC USB connecté ; négociation des attributs natifs.</string>
+    <string name="signal_usb_unsupported">Aucun DAC USB compatible détecté ; mixeur système actif.</string>
+    <string name="signal_usb_api_old">Requiert Android 14 (API 34) ou ultérieur.</string>
+    <string name="signal_seekprint_toggle">Curseur Seekprint (micro-onde)</string>
+    <string name="signal_badge_cast">CAST</string>
+    <string name="signal_badge_usb">USB</string>
+    <string name="signal_badge_live">DIRECT</string>
+    <string name="signal_badge_audio">AUDIO</string>
+    <string name="signal_rate_khz">%1$s kHz</string>
+    <string name="signal_bitrate_kbps">%1$d kbps</string>
+    <plurals name="signal_channels_count">
+        <item quantity="one">%1$d canal</item>
+        <item quantity="other">%1$d canaux</item>
+    </plurals>
+    <string name="row_play_now_desc">Écouter %1$s</string>
+    <string name="row_more_actions_desc">Actions pour %1$s</string>
+
+    <!-- Phase 3 -->
+    <string name="action_go_to_artist">Voir l’Artiste</string>
+    <string name="artist_follow_action">Suivre l’Œuvre</string>
+    <string name="artist_following_action">Œuvre Suivie</string>
+    <string name="artist_cuts_section">PISTES SUR OPEN AUDIO</string>
+    <string name="artist_collections_section">ALBUMS ET PLAYLISTS</string>
+    <string name="artist_no_bio">L’artiste n’a publié aucune notice biographique dans son archive.</string>
+    <string name="artist_empty_cuts">Ce profil ne propose aucune piste publique pour le moment.</string>
+    <string name="artist_independent_fallback">Artiste Indépendant</string>
+    <plurals name="artist_tracks_count">
+        <item quantity="one">%1$d piste</item>
+        <item quantity="other">%1$d pistes</item>
+    </plurals>
+    <string name="artist_album_tag">Album</string>
+    <string name="artist_playlist_tag">Playlist</string>
+
+    <string name="search_section_artists">ARTISTES · OPEN AUDIO</string>
+    <string name="search_filter_artists">Artistes</string>
+    <string name="search_door_scenes">Scènes et genres</string>
+    <string name="search_door_countries">Pays et cultures (Radio en direct)</string>
+    <string name="search_recent_title">Recherches récentes</string>
+    <string name="search_recent_clear">Effacer l’historique</string>
+
+    <string name="shelf_tab_cuts">Pistes Enregistrées</string>
+    <string name="shelf_tab_radios">Stations</string>
+    <string name="shelf_tab_playlists">Playlists</string>
+    <string name="shelf_tab_downloads">Téléchargés</string>
+    <plurals name="shelf_followed_artists_title">
+        <item quantity="one">Artiste Suivi (%1$d)</item>
+        <item quantity="other">Artistes Suivis (%1$d)</item>
+    </plurals>
+    <string name="shelf_followed_artists_empty">Suivez n’importe quel artiste depuis sa fiche pour un accès direct ici.</string>
+    <string name="shelf_view_covers">Vue Pochettes</string>
+    <string name="shelf_view_spines">Vue Tranches</string>
+    <string name="playlist_create">Nouvelle playlist</string>
+    <string name="playlist_name_hint">Nom de la playlist</string>
+    <string name="playlist_rename">Renommer la playlist</string>
+    <string name="playlist_delete">Supprimer la playlist</string>
+    <string name="playlist_delete_confirm">Supprimer cette playlist locale ? Vos pistes enregistrées resteront intactes.</string>
+    <string name="playlist_empty">Cette playlist ne contient aucune piste pour l’instant.</string>
+    <string name="playlist_search_hint">Filtrer les pistes de cette playlist…</string>
+    <string name="playlist_add_action">Ajouter à la Playlist</string>
+    <string name="playlist_already_added">Déjà incluse</string>
+    <string name="playlist_added_toast">Ajouté à « %1$s ».</string>
+    <string name="playlist_removed_toast">Retiré de la playlist.</string>
+    <string name="playlist_sort_recent">Tri : Récentes</string>
+    <string name="playlist_sort_title">Tri : Titre</string>
+    <string name="playlist_sort_artist">Tri : Artiste</string>
+    <string name="playlist_sort_duration">Tri : Durée</string>
+    <plurals name="playlist_tracks_count">
+        <item quantity="one">%1$d piste</item>
+        <item quantity="other">%1$d pistes</item>
+    </plurals>
+    <string name="action_save">Enregistrer</string>
+    <string name="action_create">Créer</string>
+    <string name="action_delete">Supprimer</string>
+
+    <string name="offline_download_action">Télécharger hors ligne</string>
+    <string name="offline_remove_action">Supprimer le téléchargement</string>
+    <string name="offline_failed">Échec du téléchargement. Réessayez.</string>
+    <string name="offline_empty_title">Aucun téléchargement hors ligne.</string>
+    <string name="offline_empty_body">Téléchargez des pistes Open Audio depuis leur fiche ou le menu ••• pour le mode avion.</string>
+    <string name="offline_deleted_toast">Téléchargement supprimé de l’appareil.</string>
+
+    <string name="settings_title">Réglages Studio</string>
+    <string name="settings_ch_appearance">1. Apparence et Lecture</string>
+    <string name="settings_language_label">Langue</string>
+    <string name="settings_language_system">Langue du système</string>
+    <string name="settings_language_summary">S’applique à l’app, la notification média, le widget et Android Auto.</string>
+    <string name="settings_theme_label">Polarité du thème</string>
+    <string name="settings_theme_room">Listening Room</string>
+    <string name="settings_theme_paper">Sleeve Papier</string>
+    <string name="settings_theme_system">Système</string>
+    <string name="settings_liner_polarity_label">Polarité du Livret</string>
+    <string name="settings_liner_inherit">Hériter du thème</string>
+    <string name="settings_liner_paper">Toujours Papier</string>
+    <string name="settings_liner_night">Toujours Nocturne</string>
+    <string name="settings_icon_label">Icône de l’application</string>
+    <string name="settings_icon_room">Sombre</string>
+    <string name="settings_icon_paper">Sleeve Papier</string>
+    <string name="settings_ambient_bleed">Halo Ambiant (Ambient Bleed)</string>
+    <string name="settings_micro_grain">Micro-grain OLED (2.5%)</string>
+
+    <string name="settings_ch_audio">2. Audio et Lecture</string>
+    <string name="settings_gapless_label">Lecture Gapless &amp; Préchargement</string>
+    <string name="settings_gapless_active">Actif · Media3 1.11.1</string>
+    <string name="settings_ebu_label">Normalisation EBU R128</string>
+    <string name="settings_sonic_logo">Sonic Logo au démarrage (Opt-In)</string>
+    <string name="settings_sonic_logo_desc">Brève quinte acoustique (1.35 s, A2/E3) au lancement de la session.</string>
+
+    <string name="settings_ch_privacy">3. Confidentialité et Journal</string>
+    <string name="settings_ghost_mode">Ghost Mode (actif par défaut)</string>
+    <string name="settings_ghost_mode_desc">Aucun suivi social ni partage public d’écoute sans consentement.</string>
+    <string name="settings_diary_autolog">Journal auto 70 % / 24 h</string>
+    <string name="settings_diary_autolog_desc">Conçu pour le Journal à Deux Couches sans interrompre la lecture.</string>
+    <string name="settings_weekly_recap">Bilan Hebdomadaire (lundi, opt-in)</string>
+
+    <string name="settings_ch_collection">4. Collection et Hors-ligne</string>
+    <string name="settings_offline_usage">Téléchargements enregistrés</string>
+    <string name="settings_cache_usage">Cache audio temporaire</string>
+    <string name="settings_clear_cache">Vider le cache temporaire</string>
+    <string name="settings_clear_cache_desc">Libère le tampon temporaire sans effacer favoris ni téléchargements.</string>
+    <string name="settings_cache_cleared">Cache audio temporaire vidé.</string>
+    <string name="settings_export_shelf">Exporter Votre Étagère (JSON)</string>
+    <string name="settings_export_shelf_desc">Sauvegarde portable des pistes, stations, playlists et artistes suivis.</string>
+    <string name="settings_export_success">Archive JSON de Votre Étagère exportée.</string>
+    <string name="settings_export_error">Impossible d’enregistrer le fichier JSON.</string>
+
+    <string name="settings_ch_notifications">5. Notifications</string>
+    <string name="settings_artist_notifications">Nouvelles sorties des artistes suivis</string>
+    <string name="settings_artist_notifications_desc">Vérification discrète en arrière-plan, sans promotion ni spam.</string>
+    <string name="notif_channel_releases_name">Sorties d’Artistes</string>
+    <string name="notif_channel_releases_desc">Alertes discrètes lorsqu’un artiste suivi publie une nouvelle piste.</string>
+    <string name="notif_new_release_title">Nouvelle piste de %1$s</string>
+    <string name="notif_new_release_body">« %1$s » est désormais disponible sur Open Audio.</string>
+
+    <!-- Phase 4 -->
+    <string name="diary_ghost_active">Ghost Mode actif</string>
+    <string name="diary_ghost_off">Ghost Mode en pause</string>
+    <string name="diary_ghost_hint_active">Votre Journal reste strictement sur cet appareil, sans diffusion publique.</string>
+    <string name="diary_ghost_hint_off">Journalisation locale active pour vos bilans hebdomadaires et planches.</string>
+    <string name="diary_autolog_badge">Auto 70 % / 24 h</string>
+    <string name="diary_format_digital">Numérique</string>
+    <string name="diary_format_vinyl">Vinyle</string>
+    <string name="diary_format_cd">CD</string>
+    <string name="diary_format_live">Concert</string>
+    <string name="diary_entry_title_hint">Album ou piste écoutée</string>
+    <string name="diary_entry_artist_hint">Artiste, interprète ou salle</string>
+    <string name="diary_entry_note_hint">Note brève d’écoute (140 car. max)</string>
+    <string name="diary_entry_save">Enregistrer au Journal</string>
+    <string name="diary_entry_saved_toast">Écoute consignée dans le Journal.</string>
+    <string name="diary_entry_deleted_toast">Entrée supprimée du Journal.</string>
+    <string name="diary_edit_note">Modifier la note</string>
+    <plurals name="diary_total_entries">
+        <item quantity="one">%1$d écoute archivée</item>
+        <item quantity="other">%1$d écoutes archivées</item>
+    </plurals>
+
+    <string name="atril_pin_action">Épingler au Pupitre</string>
+    <string name="atril_unpin_action">Retirer du Pupitre</string>
+    <string name="atril_pinned_toast">Épinglé sur votre Pupitre à Quatre.</string>
+    <string name="atril_unpinned_toast">Retiré du Pupitre.</string>
+    <string name="atril_edit_mode">Tourner le Pupitre</string>
+    <string name="atril_edit_done">Terminé</string>
+    <string name="atril_slot_badge">Pupitre #%1$d</string>
+
+    <string name="first_pressing_numbered_stamp">PREMIER TIRAGE #%1$03d</string>
+    <string name="first_pressing_window_active">Fenêtre de sortie 72 h</string>
+    <string name="first_pressing_credits_card">Planche Crédits 9:16</string>
+    <string name="first_pressing_subtitle">Nouveauté Open Audio · ouverte dès 0 auditeur</string>
+
+    <string name="obi_share_title">Carte Obi v7.0</string>
+    <string name="obi_aspect_stories">Stories 9:16</string>
+    <string name="obi_aspect_feed">Feed 4:5</string>
+    <string name="obi_theme_room">Salon Nocturne</string>
+    <string name="obi_theme_paper">Papier Coton</string>
+    <string name="obi_note_label">Citation ou vers horizontal (140 max)</string>
+    <string name="obi_share_image_cta">Partager la planche</string>
+    <string name="obi_share_link_cta">Partager le lien d’écoute</string>
+    <string name="obi_share_chooser_title">Partager depuis CUT 33</string>
+    <string name="obi_web_bridge_summary">%1$s — %2$s\nÉcoute intégrale sur Open Audio / CUT 33 :\n%3$s</string>
+    <string name="obi_rendering_label">Composition de la planche…</string>
+    <string name="obi_recap_source_label">CUT 33 · Journal</string>
+    <plurals name="obi_recap_cuts_count">
+        <item quantity="one">%1$d piste</item>
+        <item quantity="other">%1$d pistes</item>
+    </plurals>
+
+    <string name="weekly_recap_title">Bilan Hebdomadaire · Top 6</string>
+    <string name="weekly_recap_subtitle">7 derniers jours du Journal et écoutes vérifiées</string>
+    <string name="weekly_recap_empty">Complétez ou notez au moins une écoute cette semaine pour composer votre Top 6.</string>
+    <string name="weekly_recap_share_cta">Partager la planche 9:16</string>
+    <string name="weekly_recap_item_count_subtitle">%1$dx · %2$s</string>
+    <string name="weekly_recap_notif_channel_name">Bilan Hebdomadaire</string>
+    <string name="weekly_recap_notif_channel_desc">Récapitulatif éditorial hebdomadaire du lundi (opt-in).</string>
+    <string name="weekly_recap_notif_title">Votre Bilan Hebdomadaire CUT 33</string>
+    <plurals name="weekly_recap_notif_body">
+        <item quantity="one">%1$d disque sur les 7 derniers jours. Touchez pour ouvrir votre Top 6.</item>
+        <item quantity="other">%1$d disques sur les 7 derniers jours. Touchez pour ouvrir votre Top 6.</item>
+    </plurals>
+
+    <string name="cast_output_desc">Diffuser vers enceintes ou appareil Cast</string>
+    <string name="cast_route_label">Google Cast (%1$s)</string>
+    <string name="cast_route_generic">Google Cast actif</string>
+
+    <string name="auto_tab_downloads">Téléchargements</string>
+    <string name="auto_shelf_saved_feedback">Ajouté à Votre Étagère</string>
+    <string name="auto_shelf_removed_feedback">Retiré de Votre Étagère</string>
+
+    <string name="widget_cut33_desc">Lecteur CUT 33 et Pupitre à Quatre sur l’écran d’accueil</string>
+    <string name="widget_idle_title">Sur le Pupitre</string>
+    <string name="widget_idle_empty">Ouvrez CUT 33 pour écouter des pistes intégrales et radios 24/7.</string>
+
+    <!-- Erreurs et formats -->
+    <string name="error_audius_connect">Impossible de joindre les nœuds Audius.</string>
+    <string name="error_trending">Impossible de charger les tendances Open Audio.</string>
+    <string name="error_search_cuts">Erreur lors de la recherche de pistes sur Open Audio.</string>
+    <string name="error_search_artists">Erreur lors de la recherche d’artistes sur Open Audio.</string>
+    <string name="error_invalid_artist_id">Identifiant d’artiste invalide.</string>
+    <string name="error_artist_detail">Impossible de charger la fiche éditoriale de l’artiste.</string>
+    <string name="error_artist_not_found">Artiste introuvable sur Open Audio.</string>
+    <string name="error_top_radios">Impossible de charger les radios en direct.</string>
+    <string name="error_search_radios">Erreur lors de la recherche de stations radio.</string>
+    <string name="error_no_internet">Aucune connexion Internet. Vérifiez votre Wi-Fi ou vos données mobiles.</string>
+    <string name="error_server_http">Le serveur a renvoyé une erreur (%1$d). Réessayez.</string>
+    <string name="error_playback_network">Erreur réseau pendant la lecture. Vérifiez votre connexion.</string>
+    <string name="error_playback_station_offline">Cette station ne diffuse pas pour le moment. Essayez une autre radio.</string>
+    <string name="error_playback_unavailable">Le flux audio est temporairement indisponible.</string>
+    <string name="count_paren_format">%1$s (%2$d)</string>
+    <string name="paren_label_format">%1$s (%2$s)</string>
+    <string name="dot_pair_format">%1$s · %2$s</string>
+    <string name="editorial_quote_format">« %1$s »</string>
+</resources>

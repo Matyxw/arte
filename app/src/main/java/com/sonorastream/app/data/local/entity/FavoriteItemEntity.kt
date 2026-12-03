@@ -5,8 +5,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
- * Tabla SQLite persistida por Room para almacenar "Tus Me Gusta"
- * (tanto canciones completas de Audius como radios en vivo).
+ * Tabla SQLite persistida por Room para almacenar cortes y emisoras en "Tu Estante".
  */
 @Entity(tableName = "favorite_items")
 data class FavoriteItemEntity(
@@ -35,5 +34,29 @@ data class FavoriteItemEntity(
 
     /** Timestamp de inserción para ordenar los favoritos del más reciente al más antiguo. */
     @ColumnInfo(name = "added_at_epoch_ms")
-    val addedAtEpochMs: Long = System.currentTimeMillis()
+    val addedAtEpochMs: Long = System.currentTimeMillis(),
+
+    @ColumnInfo(name = "artist_id")
+    val artistId: String? = null,
+
+    @ColumnInfo(name = "artist_handle")
+    val artistHandle: String? = null,
+
+    @ColumnInfo(name = "genre")
+    val genre: String? = null,
+
+    @ColumnInfo(name = "release_date")
+    val releaseDate: String? = null,
+
+    @ColumnInfo(name = "description")
+    val description: String? = null,
+
+    @ColumnInfo(name = "country")
+    val country: String? = null,
+
+    @ColumnInfo(name = "codec")
+    val codec: String? = null,
+
+    @ColumnInfo(name = "bitrate_kbps")
+    val bitrateKbps: Int? = null
 )
