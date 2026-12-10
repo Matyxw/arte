@@ -17,14 +17,23 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.mediarouter.app.MediaRouteButton
 import com.google.android.gms.cast.framework.CastButtonFactory
+import com.google.android.gms.cast.framework.CastContext
 import com.sonorastream.app.R
 import com.sonorastream.app.presentation.components.brand.Cut33Icons
 import com.sonorastream.app.presentation.theme.Cut33Theme
+import java.lang.ref.WeakReference
+import java.util.concurrent.Executors
+
+private val castInitExecutor by lazy {
+    Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "Cut33CastInit").apply { isDaemon = true }
+    }
+}
 
 /**
  * Selector nativo de salida Google Cast / MediaRouter (v7.0 §8.3 & §9).
- * Se oculta automáticamente si no existen rutas Cast ni Play Services disponibles
- * en el dispositivo, evitando controles sin salida funcional.
+ * Inicializa CastContext de forma asíncrona en segundo plano para no bloquear jamás el hilo principal
+ * ni causar frames perdidos; se oculta automáticamente si Play Services / Cast no está disponible.
  */
 @Composable
 fun CastRouteButton(
@@ -47,9 +56,11 @@ fun CastRouteButton(
                 contentDesc = contentDesc
             )
         },
-        update = { button ->
-            button.contentDescription = contentDesc
-            applyCastTint(themedContext, button, tintArgb)
+        update = { view ->
+            view.contentDescription = contentDesc
+            if (view is MediaRouteButton && view.visibility == android.view.View.VISIBLE) {
+                applyCastTint(themedContext, view, tintArgb)
+            }
         },
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
@@ -61,19 +72,34 @@ private fun createConfiguredMediaRouteButton(
     themedContext: Context,
     tintArgb: Int,
     contentDesc: String
-): MediaRouteButton {
-    return MediaRouteButton(themedContext).apply {
-        contentDescription = contentDesc
-        minimumWidth = (48 * themedContext.resources.displayMetrics.density).toInt()
-        minimumHeight = (48 * themedContext.resources.displayMetrics.density).toInt()
-        val castBound = runCatching {
-            CastButtonFactory.setUpMediaRouteButton(themedContext, this)
-            true
-        }.getOrDefault(false)
-        if (!castBound) {
+): android.view.View {
+    return runCatching {
+        val button = MediaRouteButton(themedContext).apply {
+            contentDescription = contentDesc
+            minimumWidth = (48 * themedContext.resources.displayMetrics.density).toInt()
+            minimumHeight = (48 * themedContext.resources.displayMetrics.density).toInt()
             visibility = android.view.View.GONE
-        } else {
-            applyCastTint(themedContext, this, tintArgb)
+        }
+        val buttonRef = WeakReference(button)
+        val appContext = themedContext.applicationContext ?: themedContext
+
+        CastContext.getSharedInstance(appContext, castInitExecutor)
+            .addOnSuccessListener(ContextCompat.getMainExecutor(themedContext)) {
+                val target = buttonRef.get() ?: return@addOnSuccessListener
+                val bound = runCatching {
+                    CastButtonFactory.setUpMediaRouteButton(themedContext, target)
+                    true
+                }.getOrDefault(false)
+                if (bound) {
+                    applyCastTint(themedContext, target, tintArgb)
+                    target.visibility = android.view.View.VISIBLE
+                }
+            }
+        button
+    }.getOrElse {
+        android.view.View(themedContext).apply {
+            contentDescription = contentDesc
+            visibility = android.view.View.GONE
         }
     }
 }

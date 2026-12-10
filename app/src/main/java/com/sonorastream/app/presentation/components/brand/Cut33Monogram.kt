@@ -1,7 +1,7 @@
 package com.sonorastream.app.presentation.components.brand
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
@@ -100,26 +101,30 @@ fun Cut33Monogram(
         modifier
     }
 
-    Canvas(modifier = semanticsModifier.size(size)) {
-        val sx = this.size.width / 24f
-        val sy = this.size.height / 24f
-        val matrix = Matrix().apply { scale(sx, sy) }
+    val pieceTint = if (monochrome) bodyColor else accentColor
+    Box(
+        modifier = semanticsModifier
+            .size(size)
+            .drawWithCache {
+                val sx = this.size.width / 24f
+                val sy = this.size.height / 24f
+                val matrix = Matrix().apply { scale(sx, sy) }
 
-        val scaledBody = Path().apply {
-            addPath(baseBodyPath)
-            transform(matrix)
-        }
-        val scaledPiece = Path().apply {
-            addPath(basePiecePath)
-            transform(matrix)
-        }
+                val scaledBody = Path().apply {
+                    addPath(baseBodyPath)
+                    transform(matrix)
+                }
+                val scaledPiece = Path().apply {
+                    addPath(basePiecePath)
+                    transform(matrix)
+                }
 
-        drawPath(path = scaledBody, color = bodyColor)
-        drawPath(
-            path = scaledPiece,
-            color = if (monochrome) bodyColor else accentColor
-        )
-    }
+                onDrawBehind {
+                    drawPath(path = scaledBody, color = bodyColor)
+                    drawPath(path = scaledPiece, color = pieceTint)
+                }
+            }
+    )
 }
 
 /**

@@ -2,12 +2,8 @@ package com.sonorastream.app.presentation.library
 
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -60,6 +55,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonorastream.app.R
@@ -75,9 +71,8 @@ import com.sonorastream.app.presentation.components.Cut33Artwork
 import com.sonorastream.app.presentation.components.Cut33FilterChip
 import com.sonorastream.app.presentation.components.Cut33IconButton
 import com.sonorastream.app.presentation.components.Cut33PrimaryButton
-import com.sonorastream.app.presentation.components.Cut33SharedKeys
+import com.sonorastream.app.presentation.components.Cut33StudioButton
 import com.sonorastream.app.presentation.components.EmptyStateView
-import com.sonorastream.app.presentation.components.LegalAttributionBanner
 import com.sonorastream.app.presentation.components.LiveBadge
 import com.sonorastream.app.presentation.components.PlayableItemRow
 import com.sonorastream.app.presentation.components.brand.Cut33Icons
@@ -96,7 +91,6 @@ import java.util.Locale
  * - Playlists CRUD locales en Room con búsqueda interna, orden y detalle adaptativo.
  * - Descargas offline reales en dispositivo (exclusivas de pistas Audius).
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun LibraryScreen(
     currentPlayingId: String?,
@@ -109,8 +103,6 @@ fun LibraryScreen(
     contentBottomPadding: Dp,
     isExpandedPane: Boolean = false,
     listState: LazyListState = rememberLazyListState(),
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null,
     viewModel: LibraryViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -137,7 +129,7 @@ fun LibraryScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = spacing.screenHorizontal, vertical = 14.dp)
+                .padding(start = spacing.screenHorizontal, end = spacing.screenHorizontal, top = 14.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -212,8 +204,8 @@ fun LibraryScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 val tabs = listOf(
                     LibraryTab.CUTS to stringResource(id = R.string.shelf_tab_cuts),
@@ -228,12 +220,38 @@ fun LibraryScreen(
                         LibraryTab.PLAYLISTS -> uiState.playlists.size
                         LibraryTab.DOWNLOADS -> uiState.downloads.size
                     }
-                    Cut33FilterChip(
-                        label = stringResource(id = R.string.count_paren_format, label, count),
-                        selected = uiState.selectedTab == tab,
-                        onClick = { viewModel.selectTab(tab) },
-                        modifier = Modifier.testTag("shelf_tab_${tab.name.lowercase(Locale.ROOT)}")
-                    )
+                    val isSelected = uiState.selectedTab == tab
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Tab,
+                                onClick = { viewModel.selectTab(tab) }
+                            )
+                            .padding(horizontal = 2.dp)
+                            .testTag("shelf_tab_${tab.name.lowercase(Locale.ROOT)}"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.count_paren_format, label, count),
+                            style = Cut33Theme.typography.trackTitle.copy(fontSize = 12.sp),
+                            color = if (isSelected) colors.inkPrimary else colors.inkMuted,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(vertical = 12.dp)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(2.dp)
+                                .background(if (isSelected) colors.accentVermilion else Color.Transparent)
+                        )
+                    }
                 }
             }
         }
@@ -257,9 +275,7 @@ fun LibraryScreen(
                     onOpenArtist = onOpenArtist,
                     onMoreActions = onMoreActions,
                     contentBottomPadding = contentBottomPadding,
-                    listState = listState,
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope
+                    listState = listState
                 )
             }
 
@@ -279,9 +295,7 @@ fun LibraryScreen(
                     onOpenArtist = onOpenArtist,
                     onMoreActions = onMoreActions,
                     contentBottomPadding = contentBottomPadding,
-                    listState = listState,
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedVisibilityScope = animatedVisibilityScope
+                    listState = listState
                 )
             }
 
@@ -332,9 +346,7 @@ fun LibraryScreen(
                                     onRemoveTrack = { trackId ->
                                         viewModel.removeTrackFromPlaylist(detailPlaylist.id, trackId)
                                     },
-                                    contentBottomPadding = contentBottomPadding,
-                                    sharedTransitionScope = sharedTransitionScope,
-                                    animatedVisibilityScope = animatedVisibilityScope
+                                    contentBottomPadding = contentBottomPadding
                                 )
                             } else {
                                 EmptyStateView(
@@ -365,9 +377,7 @@ fun LibraryScreen(
                         onRemoveTrack = { trackId ->
                             viewModel.removeTrackFromPlaylist(activePlaylist.id, trackId)
                         },
-                        contentBottomPadding = contentBottomPadding,
-                        sharedTransitionScope = sharedTransitionScope,
-                        animatedVisibilityScope = animatedVisibilityScope
+                        contentBottomPadding = contentBottomPadding
                     )
                 } else {
                     PlaylistsListPane(
@@ -440,7 +450,6 @@ fun LibraryScreen(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ShelfCollectionContent(
     items: List<PlayableItem>,
@@ -457,9 +466,7 @@ private fun ShelfCollectionContent(
     onOpenArtist: (String) -> Unit,
     onMoreActions: (PlayableItem) -> Unit,
     contentBottomPadding: Dp,
-    listState: LazyListState,
-    sharedTransitionScope: SharedTransitionScope?,
-    animatedVisibilityScope: AnimatedVisibilityScope?
+    listState: LazyListState
 ) {
     val colors = Cut33Theme.colors
     val spacing = Cut33Theme.spacing
@@ -501,7 +508,11 @@ private fun ShelfCollectionContent(
                         contentPadding = PaddingValues(horizontal = spacing.screenHorizontal),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        items(followedArtists, key = { it.id }) { artist ->
+                        items(
+                            items = followedArtists,
+                            key = { it.id },
+                            contentType = { "followed_artist" }
+                        ) { artist ->
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -564,17 +575,10 @@ private fun ShelfCollectionContent(
                 )
             }
         } else {
-            item(key = "library_legal_banner") {
-                LegalAttributionBanner(
-                    modifier = Modifier.padding(
-                        horizontal = spacing.screenHorizontal,
-                        vertical = 6.dp
-                    )
-                )
-            }
             itemsIndexed(
                 items = items,
-                key = { _, item -> item.id }
+                key = { _, item -> item.id },
+                contentType = { _, _ -> if (viewMode == ShelfViewMode.SPINES) "shelf_spine_row" else "playable_row" }
             ) { index, item ->
                 if (viewMode == ShelfViewMode.SPINES) {
                     ShelfSpineRow(
@@ -593,10 +597,7 @@ private fun ShelfCollectionContent(
                         isFavorite = item.id in favoriteIds,
                         onOpenDetail = { onOpenDetail(item) },
                         onPlayNow = { onPlayQueue(items, index) },
-                        onMoreClick = { onMoreActions(item) },
-                        sharedTransitionScope = sharedTransitionScope,
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        sharedArtworkKey = Cut33SharedKeys.listDetailArtwork(item.id)
+                        onMoreClick = { onMoreActions(item) }
                     )
                 }
             }
@@ -740,7 +741,7 @@ private fun PlaylistsListPane(
         modifier = Modifier.fillMaxSize()
     ) {
         item(key = "create_playlist_button") {
-            Cut33PrimaryButton(
+            Cut33StudioButton(
                 onClick = onCreatePlaylistClick,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -767,7 +768,11 @@ private fun PlaylistsListPane(
                 )
             }
         } else {
-            items(playlists, key = { it.id }) { playlist ->
+            items(
+                items = playlists,
+                key = { it.id },
+                contentType = { "playlist_card" }
+            ) { playlist ->
                 val isSelected = playlist.id == activePlaylistId
                 val coverArtwork = playlist.tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl.orEmpty()
 
@@ -850,7 +855,6 @@ private fun PlaylistsListPane(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun PlaylistDetailPane(
     playlist: LocalPlaylist,
@@ -869,9 +873,7 @@ private fun PlaylistDetailPane(
     onOpenDetail: (PlayableItem) -> Unit,
     onMoreActions: (PlayableItem) -> Unit,
     onRemoveTrack: (String) -> Unit,
-    contentBottomPadding: Dp,
-    sharedTransitionScope: SharedTransitionScope?,
-    animatedVisibilityScope: AnimatedVisibilityScope?
+    contentBottomPadding: Dp
 ) {
     val colors = Cut33Theme.colors
     val spacing = Cut33Theme.spacing
@@ -929,7 +931,7 @@ private fun PlaylistDetailPane(
                     if (tracks.isNotEmpty()) {
                         Cut33PrimaryButton(onClick = { onPlayQueue(tracks, 0) }) {
                             Icon(
-                                painter = painterResource(id = Cut33Icons.Play),
+                                painter = painterResource(id = Cut33Icons.PlayFilled),
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -1000,7 +1002,8 @@ private fun PlaylistDetailPane(
         } else {
             itemsIndexed(
                 items = tracks,
-                key = { _, item -> "pl_${playlist.id}_${item.id}" }
+                key = { _, item -> "pl_${playlist.id}_${item.id}" },
+                contentType = { _, _ -> "playlist_track_row" }
             ) { index, item ->
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
@@ -1025,10 +1028,7 @@ private fun PlaylistDetailPane(
                                     isFavorite = item.id in favoriteIds,
                                     onOpenDetail = { onOpenDetail(item) },
                                     onPlayNow = { onPlayQueue(tracks, index) },
-                                    onMoreClick = { onMoreActions(item) },
-                                    sharedTransitionScope = sharedTransitionScope,
-                                    animatedVisibilityScope = animatedVisibilityScope,
-                                    sharedArtworkKey = Cut33SharedKeys.listDetailArtwork(item.id)
+                                    onMoreClick = { onMoreActions(item) }
                                 )
                             }
                         }
@@ -1084,7 +1084,11 @@ private fun OfflineDownloadsTabContent(
         contentPadding = PaddingValues(bottom = contentBottomPadding),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(downloads, key = { it.item.id }) { download ->
+        items(
+            items = downloads,
+            key = { it.item.id },
+            contentType = { "offline_download_row" }
+        ) { download ->
             val item = download.item
             val isCompleted = download.status == OfflineDownloadStatus.COMPLETED
             val isDownloading = download.status == OfflineDownloadStatus.QUEUED ||
@@ -1289,7 +1293,7 @@ private fun PlaylistNameSheet(
                     unfocusedBorderColor = Color.Transparent
                 )
             )
-            Cut33PrimaryButton(
+            Cut33StudioButton(
                 enabled = name.isNotBlank(),
                 onClick = { onConfirm(name.trim()) },
                 modifier = Modifier
@@ -1338,7 +1342,7 @@ private fun ConfirmDeletePlaylistSheet(
                 style = Cut33Theme.typography.bodyUI,
                 color = colors.inkSecondary
             )
-            Cut33PrimaryButton(
+            Cut33StudioButton(
                 onClick = onConfirm,
                 modifier = Modifier
                     .fillMaxWidth()

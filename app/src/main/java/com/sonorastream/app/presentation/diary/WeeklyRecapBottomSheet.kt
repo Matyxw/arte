@@ -31,7 +31,7 @@ import com.sonorastream.app.R
 import com.sonorastream.app.domain.model.StreamType
 import com.sonorastream.app.domain.model.WeeklyRecapSummary
 import com.sonorastream.app.presentation.components.Cut33Artwork
-import com.sonorastream.app.presentation.components.Cut33PrimaryButton
+import com.sonorastream.app.presentation.components.Cut33StudioButton
 import com.sonorastream.app.presentation.components.EmptyStateView
 import com.sonorastream.app.presentation.components.brand.Cut33Icons
 import com.sonorastream.app.presentation.theme.Cut33Theme
@@ -143,7 +143,7 @@ fun WeeklyRecapBottomSheet(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                Cut33PrimaryButton(
+                Cut33StudioButton(
                     onClick = { onSharePoster(summary) },
                     modifier = Modifier
                         .fillMaxWidth()

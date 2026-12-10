@@ -10,9 +10,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.FileDataSource
 import androidx.media3.datasource.TransferListener
-import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
@@ -23,12 +23,10 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.source.MediaSource
-import androidx.media3.exoplayer.source.preload.DefaultPreloadManager
-import androidx.media3.exoplayer.source.preload.MediaSourceFactorySupplier
-import androidx.media3.exoplayer.source.preload.TargetPreloadStatusControl
 import com.sonorastream.app.BuildConfig
 import com.sonorastream.app.data.offline.OfflineDownloadManager
+import com.sonorastream.app.media.AudioStreamRouting
+import com.sonorastream.app.media.DataSourceRoute
 import com.sonorastream.app.media.dsp.EbuR128AudioProcessor
 import dagger.Module
 import dagger.Provides
@@ -40,38 +38,18 @@ import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
 import java.io.File
 import javax.inject.Singleton
-import kotlin.math.abs
 
 /**
- * Estrategia de precarga selectiva para DefaultPreloadManager:
- * Precarga el siguiente corte on-demand en caché en disco y prepara el subsiguiente,
- * evitando precargar radios en vivo.
+ * DataSource determinista que separa archivos locales (file:// o descargas offline en filesDir),
+ * URIs de plataforma (content:// / android.resource://), VOD on-demand (SimpleCache + OkHttpDataSource)
+ * y radios en vivo (OkHttpDataSource directo sin caché).
  */
 @UnstableApi
-class Cut33TargetPreloadStatusControl(
-    @Volatile var currentPlayingIndex: Int = 0
-) : TargetPreloadStatusControl<Int, DefaultPreloadManager.PreloadStatus> {
-
-    override fun getTargetPreloadStatus(index: Int): DefaultPreloadManager.PreloadStatus {
-        val distance = index - currentPlayingIndex
-        return when {
-            distance == 1 -> DefaultPreloadManager.PreloadStatus.specifiedRangeCached(30_000L)
-            distance == 2 -> DefaultPreloadManager.PreloadStatus.PRELOAD_STATUS_TRACKS_SELECTED
-            abs(distance) <= 3 -> DefaultPreloadManager.PreloadStatus.PRELOAD_STATUS_SOURCE_PREPARED
-            else -> DefaultPreloadManager.PreloadStatus.PRELOAD_STATUS_NOT_PRELOADED
-        }
-    }
-}
-
-/**
- * DataSource inteligente que enruta hacia SimpleCache únicamente los streams con `key`
- * (pistas bajo demanda de Audius) y salta completamente el caché para radios en vivo.
- */
-@UnstableApi
-private class VodCacheLiveBypassDataSource(
+internal class VodCacheLiveBypassDataSource(
     private val cacheDataSource: DataSource,
     private val liveHttpDataSource: DataSource,
     private val fileDataSource: DataSource,
+    private val platformDataSource: DataSource,
     private val offlineDownloadManager: OfflineDownloadManager
 ) : DataSource {
 
@@ -81,6 +59,7 @@ private class VodCacheLiveBypassDataSource(
         cacheDataSource.addTransferListener(transferListener)
         liveHttpDataSource.addTransferListener(transferListener)
         fileDataSource.addTransferListener(transferListener)
+        platformDataSource.addTransferListener(transferListener)
     }
 
     override fun open(dataSpec: DataSpec): Long {
@@ -90,18 +69,61 @@ private class VodCacheLiveBypassDataSource(
         } else {
             null
         }
-        if (localFile != null) {
-            val localSpec = dataSpec.buildUpon()
-                .setUri(Uri.fromFile(localFile))
-                .setKey(null)
-                .build()
-            activeDataSource = fileDataSource
-            return fileDataSource.open(localSpec)
-        }
 
-        val target = if (!key.isNullOrEmpty()) cacheDataSource else liveHttpDataSource
-        activeDataSource = target
-        return target.open(dataSpec)
+        val route = AudioStreamRouting.resolveRoute(
+            scheme = dataSpec.uri.scheme,
+            path = dataSpec.uri.path,
+            cacheKey = key,
+            hasCompletedOfflineFile = localFile != null
+        )
+
+        return when (route) {
+            DataSourceRoute.LOCAL_FILE -> {
+                val resolvedUri = if (dataSpec.uri.scheme == null && !dataSpec.uri.path.isNullOrEmpty()) {
+                    Uri.fromFile(File(dataSpec.uri.path!!))
+                } else {
+                    dataSpec.uri
+                }
+                val fileSpec = dataSpec.buildUpon()
+                    .setUri(resolvedUri)
+                    .setKey(null)
+                    .build()
+                activeDataSource = fileDataSource
+                fileDataSource.open(fileSpec)
+            }
+            DataSourceRoute.OFFLINE_DOWNLOAD -> {
+                val offlineSpec = dataSpec.buildUpon()
+                    .setUri(Uri.fromFile(localFile!!))
+                    .setKey(null)
+                    .build()
+                activeDataSource = fileDataSource
+                fileDataSource.open(offlineSpec)
+            }
+            DataSourceRoute.VOD_CACHE -> {
+                try {
+                    activeDataSource = cacheDataSource
+                    cacheDataSource.open(dataSpec)
+                } catch (cacheFailure: Exception) {
+                    runCatching { cacheDataSource.close() }
+                    val directSpec = dataSpec.buildUpon().setKey(null).build()
+                    activeDataSource = liveHttpDataSource
+                    liveHttpDataSource.open(directSpec)
+                }
+            }
+            DataSourceRoute.LIVE_HTTP -> {
+                val liveSpec = if (key != null) {
+                    dataSpec.buildUpon().setKey(null).build()
+                } else {
+                    dataSpec
+                }
+                activeDataSource = liveHttpDataSource
+                liveHttpDataSource.open(liveSpec)
+            }
+            DataSourceRoute.PLATFORM_CONTENT -> {
+                activeDataSource = platformDataSource
+                platformDataSource.open(dataSpec)
+            }
+        }
     }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
@@ -151,8 +173,9 @@ object MediaSingletonModule {
  * Módulo Hilt acoplado al ciclo de vida del Service (ServiceComponent).
  * Configura Media3 1.11.1 con:
  * - User-Agent Cut33/${BuildConfig.VERSION_NAME} (Android; Media3)
- * - DefaultRenderersFactory con EbuR128AudioProcessor PCM flotante 32-bit (-1.0 dBTP)
- * - DefaultPreloadManager compartiendo SimpleCache (VOD) y DefaultLoadControl
+ * - DefaultRenderersFactory con EbuR128AudioProcessor (bypass automático cuando ganancia == 0 dB)
+ *   y AudioSink PCM estándar (sin forzar float output en HALs incompatibles)
+ * - ExoPlayer directo sobre VodCacheLiveBypassDataSource (SimpleCache VOD + OkHttp directo Live)
  */
 @Module
 @InstallIn(ServiceComponent::class)
@@ -171,6 +194,7 @@ object MediaModule {
     @Provides
     @ServiceScoped
     fun provideCut33DataSourceFactory(
+        @ApplicationContext context: Context,
         @MediaHttpClient okHttpClient: OkHttpClient,
         simpleCache: SimpleCache,
         offlineDownloadManager: OfflineDownloadManager
@@ -184,12 +208,14 @@ object MediaModule {
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
         val fileDataSourceFactory = FileDataSource.Factory()
+        val platformDataSourceFactory = DefaultDataSource.Factory(context, upstreamHttpFactory)
 
         return DataSource.Factory {
             VodCacheLiveBypassDataSource(
                 cacheDataSource = cacheDataSourceFactory.createDataSource(),
                 liveHttpDataSource = upstreamHttpFactory.createDataSource(),
                 fileDataSource = fileDataSourceFactory.createDataSource(),
+                platformDataSource = platformDataSourceFactory.createDataSource(),
                 offlineDownloadManager = offlineDownloadManager
             )
         }
@@ -220,7 +246,7 @@ object MediaModule {
                 enableAudioTrackPlaybackParams: Boolean
             ): AudioSink {
                 return DefaultAudioSink.Builder(context)
-                    .setEnableFloatOutput(true)
+                    .setEnableFloatOutput(false)
                     .setEnableAudioOutputPlaybackParameters(enableAudioTrackPlaybackParams)
                     .setAudioProcessorChain(
                         DefaultAudioSink.DefaultAudioProcessorChain(ebuR128AudioProcessor)
@@ -228,13 +254,6 @@ object MediaModule {
                     .build()
             }
         }
-    }
-
-    @OptIn(UnstableApi::class)
-    @Provides
-    @ServiceScoped
-    fun providePreloadStatusControl(): Cut33TargetPreloadStatusControl {
-        return Cut33TargetPreloadStatusControl()
     }
 
     @OptIn(UnstableApi::class)
@@ -254,63 +273,25 @@ object MediaModule {
     @OptIn(UnstableApi::class)
     @Provides
     @ServiceScoped
-    fun providePreloadManagerBuilder(
-        @ApplicationContext context: Context,
-        @MediaHttpClient okHttpClient: OkHttpClient,
-        mediaSourceFactory: DefaultMediaSourceFactory,
-        statusControl: Cut33TargetPreloadStatusControl,
-        renderersFactory: DefaultRenderersFactory,
-        loadControl: DefaultLoadControl,
-        simpleCache: SimpleCache
-    ): DefaultPreloadManager.Builder {
-        val upstreamHttpFactory = OkHttpDataSource.Factory(okHttpClient)
-            .setUserAgent("Cut33/${BuildConfig.VERSION_NAME} (Android; Media3)")
-
-        val factorySupplier = object : MediaSourceFactorySupplier {
-            override fun get(): MediaSource.Factory = mediaSourceFactory
-            override fun setCache(cache: Cache?): MediaSourceFactorySupplier = this
-            override fun setDataSourceFactory(
-                dataSourceFactory: DataSource.Factory?
-            ): MediaSourceFactorySupplier = this
-        }
-
-        return DefaultPreloadManager.Builder(context, statusControl)
-            .setDataSourceFactory(upstreamHttpFactory)
-            .setCache(simpleCache)
-            .setMediaSourceFactorySupplier(factorySupplier)
-            .setRenderersFactory(renderersFactory)
-            .setLoadControl(loadControl)
-    }
-
-    @OptIn(UnstableApi::class)
-    @Provides
-    @ServiceScoped
-    fun providePreloadManager(
-        builder: DefaultPreloadManager.Builder
-    ): DefaultPreloadManager {
-        return builder.build() as DefaultPreloadManager
-    }
-
-    @OptIn(UnstableApi::class)
-    @Provides
-    @ServiceScoped
     fun provideExoPlayer(
         @ApplicationContext context: Context,
-        preloadManagerBuilder: DefaultPreloadManager.Builder,
-        preloadManager: DefaultPreloadManager,
-        audioAttributes: AudioAttributes,
-        mediaSourceFactory: DefaultMediaSourceFactory
+        renderersFactory: DefaultRenderersFactory,
+        loadControl: DefaultLoadControl,
+        mediaSourceFactory: DefaultMediaSourceFactory,
+        audioAttributes: AudioAttributes
     ): ExoPlayer {
-        // Garantizamos que preloadManager ya fue construido antes de buildExoPlayer si comparten builder;
-        // configuramos pausa al final desactivada para reproducción gapless continua.
-        val playerBuilder = ExoPlayer.Builder(context)
+        return ExoPlayer.Builder(context)
+            .setRenderersFactory(renderersFactory)
+            .setLoadControl(loadControl)
             .setMediaSourceFactory(mediaSourceFactory)
             .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setPauseAtEndOfMediaItems(false)
-
-        return preloadManagerBuilder.buildExoPlayer(playerBuilder)
+            .build()
+            .apply {
+                volume = 1.0f
+            }
     }
 }
 

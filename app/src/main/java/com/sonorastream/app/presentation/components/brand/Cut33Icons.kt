@@ -9,7 +9,9 @@ import com.sonorastream.app.R
  */
 object Cut33Icons {
     @DrawableRes val Play: Int = R.drawable.ic_cut33_play
+    @DrawableRes val PlayFilled: Int = R.drawable.ic_cut33_play_filled
     @DrawableRes val Pause: Int = R.drawable.ic_cut33_pause
+    @DrawableRes val PauseFilled: Int = R.drawable.ic_cut33_pause_filled
     @DrawableRes val Shelf: Int = R.drawable.ic_cut33_shelf
     @DrawableRes val ShelfSaved: Int = R.drawable.ic_cut33_shelf_filled
     @DrawableRes val UpNext: Int = R.drawable.ic_cut33_up_next

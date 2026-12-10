@@ -1,5 +1,6 @@
 package com.sonorastream.app.presentation.player
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sonorastream.app.data.preferences.AudioPreferencesRepository
@@ -15,6 +16,7 @@ import com.sonorastream.app.domain.repository.MusicRepository
 import com.sonorastream.app.domain.repository.ShelfRepository
 import com.sonorastream.app.domain.usecase.ToggleFavoriteUseCase
 import com.sonorastream.app.media.PlaybackController
+import com.sonorastream.app.media.PlaybackProgress
 import com.sonorastream.app.media.PlaybackState
 import com.sonorastream.app.presentation.atmosphere.AmbientBleedEngine
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -29,6 +31,7 @@ import javax.inject.Inject
  * Estado global del reproductor combinado con favoritos de Room,
  * playlists, descargas offline, Atril de Cuatro y preferencias unificadas en DataStore.
  */
+@Immutable
 data class PlayerUiState(
     val playback: PlaybackState = PlaybackState(),
     val favoriteIds: Set<String> = emptySet(),
@@ -58,6 +61,8 @@ class PlayerViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val detailItemCache = LinkedHashMap<String, PlayableItem>(96)
+
+    val playbackProgress: StateFlow<PlaybackProgress> = playbackController.playbackProgress
 
     val uiState: StateFlow<PlayerUiState> = combine(
         playbackController.playbackState,

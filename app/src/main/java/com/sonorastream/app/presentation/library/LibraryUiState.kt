@@ -1,5 +1,6 @@
 package com.sonorastream.app.presentation.library
 
+import androidx.compose.runtime.Immutable
 import com.sonorastream.app.domain.model.ArtistProfile
 import com.sonorastream.app.domain.model.LocalPlaylist
 import com.sonorastream.app.domain.model.OfflineDownloadItem
@@ -21,6 +22,7 @@ enum class LibraryTab {
  * Cortes Guardados, Emisoras, Playlists locales, Descargas offline, Artistas Seguidos
  * y selector dual de vista Portadas / Lomos.
  */
+@Immutable
 data class LibraryUiState(
     val selectedTab: LibraryTab = LibraryTab.CUTS,
     val viewMode: ShelfViewMode = ShelfViewMode.COVERS,

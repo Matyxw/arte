@@ -94,7 +94,9 @@ class UsbDirectAudioManager @Inject constructor(
                 }
             }
         }
-        refreshUsbDeviceAndRoute()
+        callbackExecutor.execute {
+            refreshUsbDeviceAndRoute()
+        }
     }
 
     fun updatePlaybackSession(
@@ -102,16 +104,23 @@ class UsbDirectAudioManager @Inject constructor(
         isActivelyPlaying: Boolean,
         sampleRateHz: Int
     ) {
+        val prevOptIn = lastOptIn
         lastOptIn = usbDirectOptIn
         lastPlaying = isActivelyPlaying
         if (sampleRateHz > 0) {
             lastSampleRateHz = sampleRateHz
+        }
+        if (activeUsbDevice == null && !usbDirectOptIn && !prevOptIn) {
+            return
         }
         refreshUsbDeviceAndRoute()
     }
 
     fun releasePreferredAttributes() {
         lastPlaying = false
+        if (activeUsbDevice == null) {
+            return
+        }
         clearPreferredAttributesInternal()
     }
 

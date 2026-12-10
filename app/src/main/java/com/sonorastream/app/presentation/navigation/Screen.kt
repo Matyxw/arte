@@ -39,6 +39,6 @@ sealed class Screen(
     )
 
     companion object {
-        val destinations = listOf(Room, Catalog, Shelf, Diary)
+        val destinations: List<Screen> by lazy { listOf(Room, Catalog, Shelf, Diary) }
     }
 }

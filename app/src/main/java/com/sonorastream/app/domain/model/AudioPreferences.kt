@@ -1,5 +1,7 @@
 package com.sonorastream.app.domain.model
 
+import androidx.compose.runtime.Immutable
+
 enum class EbuR128Mode {
     ALBUM,
     CUT,
@@ -23,6 +25,7 @@ enum class AppIconVariant {
     PAPER
 }
 
+@Immutable
 data class AudioPreferences(
     val ebuR128Mode: EbuR128Mode = EbuR128Mode.ALBUM,
     val usbDirectModeOptIn: Boolean = false,

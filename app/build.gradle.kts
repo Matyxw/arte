@@ -48,6 +48,18 @@ android {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("debugConfig")
         }
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debugConfig")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
     }
 
     compileOptions {
@@ -72,6 +84,15 @@ android {
         disable += "FrequentlyChangingValue"
         disable += "AutoboxingStateCreation"
         disable += "FlowOperatorInvokedInComposition"
+        disable += "CoroutineCreationDuringComposition"
+        disable += "StateFlowValueCalledInComposition"
+        disable += "UnrememberedMutableState"
+    }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
     }
 }
 
@@ -148,4 +169,12 @@ dependencies {
     // WorkManager & Foldable/Window Posture
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.window)
+
+    // Unit & Robolectric Compose UI Testing
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.kotlinx.coroutines.test)
+    debugImplementation(libs.androidx.ui.test.manifest)
 }

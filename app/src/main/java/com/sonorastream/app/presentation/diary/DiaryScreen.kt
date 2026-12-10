@@ -53,7 +53,7 @@ import com.sonorastream.app.domain.model.WeeklyRecapSummary
 import com.sonorastream.app.presentation.components.Cut33Artwork
 import com.sonorastream.app.presentation.components.Cut33FilterChip
 import com.sonorastream.app.presentation.components.Cut33IconButton
-import com.sonorastream.app.presentation.components.Cut33PrimaryButton
+import com.sonorastream.app.presentation.components.Cut33StudioButton
 import com.sonorastream.app.presentation.components.EmptyStateView
 import com.sonorastream.app.presentation.components.brand.Cut33Icons
 import com.sonorastream.app.presentation.i18n.Cut33LocaleHelper
@@ -183,7 +183,7 @@ fun DiaryScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Cut33PrimaryButton(
+                    Cut33StudioButton(
                         onClick = { showNewEntrySheet = true },
                         modifier = Modifier.testTag("diary_note_listen_cta")
                     ) {
@@ -262,7 +262,8 @@ fun DiaryScreen(
 
                 items(
                     items = group.entries,
-                    key = { entry -> "diary_entry_${entry.id}" }
+                    key = { entry -> "diary_entry_${entry.id}" },
+                    contentType = { "diary_entry" }
                 ) { entry ->
                     DiaryEntryRow(
                         entry = entry,

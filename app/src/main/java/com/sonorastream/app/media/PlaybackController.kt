@@ -2,7 +2,11 @@ package com.sonorastream.app.media
 
 import android.content.ComponentName
 import android.content.Context
+import android.net.Uri
+import android.os.SystemClock
+import android.util.Log
 import androidx.annotation.OptIn
+import androidx.annotation.VisibleForTesting
 import androidx.media3.common.C
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
@@ -28,6 +32,7 @@ import com.sonorastream.app.media.usb.UsbDirectAudioManager
 import com.sonorastream.app.presentation.i18n.cut33LocalizedContext
 import com.sonorastream.app.widget.Cut33WidgetSnapshotStore
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -43,30 +48,157 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
+import java.util.concurrent.TimeoutException
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
+ * Puente mínimo testeable sobre AndroidX Media3 MediaController.
+ * En producción envuelve directamente al MediaController real sin sobrecarga;
+ * en tests unitarios permite simular conexión asíncrona, buffering y errores.
+ */
+internal interface PlayerGateway {
+    val isConnected: Boolean
+    val mediaItemCount: Int
+    val currentMediaItemIndex: Int
+    val currentMediaItem: MediaItem?
+    val currentTracks: Tracks
+    val deviceInfo: DeviceInfo
+    val duration: Long
+    val currentPosition: Long
+    val playbackState: Int
+    val playWhenReady: Boolean
+    val isPlaying: Boolean
+    var shuffleModeEnabled: Boolean
+    var repeatMode: Int
+
+    fun getMediaItemAt(index: Int): MediaItem
+    fun hasNextMediaItem(): Boolean
+    fun hasPreviousMediaItem(): Boolean
+    fun isCommandAvailable(command: Int): Boolean
+    fun setMediaItems(mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long)
+    fun addMediaItem(mediaItem: MediaItem)
+    fun addMediaItem(index: Int, mediaItem: MediaItem)
+    fun moveMediaItem(currentIndex: Int, newIndex: Int)
+    fun removeMediaItem(index: Int)
+    fun seekTo(positionMs: Long)
+    fun seekTo(mediaItemIndex: Int, positionMs: Long)
+    fun seekToNextMediaItem()
+    fun seekToPreviousMediaItem()
+    fun prepare()
+    fun play()
+    fun pause()
+    fun addListener(listener: Player.Listener)
+    fun removeListener(listener: Player.Listener)
+}
+
+internal fun interface ControllerConnector {
+    suspend fun connect(): PlayerGateway?
+}
+
+private class MediaControllerGateway(
+    private val controller: MediaController
+) : PlayerGateway {
+    override val isConnected: Boolean get() = controller.isConnected
+    override val mediaItemCount: Int get() = controller.mediaItemCount
+    override val currentMediaItemIndex: Int get() = controller.currentMediaItemIndex
+    override val currentMediaItem: MediaItem? get() = controller.currentMediaItem
+    override val currentTracks: Tracks get() = controller.currentTracks
+    override val deviceInfo: DeviceInfo get() = controller.deviceInfo
+    override val duration: Long get() = controller.duration
+    override val currentPosition: Long get() = controller.currentPosition
+    override val playbackState: Int get() = controller.playbackState
+    override val playWhenReady: Boolean get() = controller.playWhenReady
+    override val isPlaying: Boolean get() = controller.isPlaying
+
+    override var shuffleModeEnabled: Boolean
+        get() = controller.shuffleModeEnabled
+        set(value) {
+            controller.shuffleModeEnabled = value
+        }
+
+    override var repeatMode: Int
+        get() = controller.repeatMode
+        set(value) {
+            controller.repeatMode = value
+        }
+
+    override fun getMediaItemAt(index: Int): MediaItem = controller.getMediaItemAt(index)
+    override fun hasNextMediaItem(): Boolean = controller.hasNextMediaItem()
+    override fun hasPreviousMediaItem(): Boolean = controller.hasPreviousMediaItem()
+    override fun isCommandAvailable(command: Int): Boolean = controller.isCommandAvailable(command)
+    override fun setMediaItems(mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long) {
+        controller.setMediaItems(mediaItems, startIndex, startPositionMs)
+    }
+    override fun addMediaItem(mediaItem: MediaItem) = controller.addMediaItem(mediaItem)
+    override fun addMediaItem(index: Int, mediaItem: MediaItem) = controller.addMediaItem(index, mediaItem)
+    override fun moveMediaItem(currentIndex: Int, newIndex: Int) = controller.moveMediaItem(currentIndex, newIndex)
+    override fun removeMediaItem(index: Int) = controller.removeMediaItem(index)
+    override fun seekTo(positionMs: Long) = controller.seekTo(positionMs)
+    override fun seekTo(mediaItemIndex: Int, positionMs: Long) = controller.seekTo(mediaItemIndex, positionMs)
+    override fun seekToNextMediaItem() = controller.seekToNextMediaItem()
+    override fun seekToPreviousMediaItem() = controller.seekToPreviousMediaItem()
+    override fun prepare() = controller.prepare()
+    override fun play() = controller.play()
+    override fun pause() = controller.pause()
+    override fun addListener(listener: Player.Listener) = controller.addListener(listener)
+    override fun removeListener(listener: Player.Listener) = controller.removeListener(listener)
+}
+
+/**
  * Fachada reactiva entre AndroidX Media3 MediaController, la cadena DSP/USB
  * y los ViewModels de Jetpack Compose.
+ * Desacopla playbackProgress (tick de 250 ms) de playbackState para evitar recomposiciones globales.
  */
 @Singleton
-class PlaybackController @Inject constructor(
-    @ApplicationContext private val context: Context,
+class PlaybackController internal constructor(
+    private val context: Context,
     private val audioPreferencesRepository: AudioPreferencesRepository,
     private val usbDirectAudioManager: UsbDirectAudioManager,
     @OptIn(UnstableApi::class) private val ebuR128AudioProcessor: EbuR128AudioProcessor,
     private val sonicLogoPlayer: SonicLogoPlayer,
     private val diaryRepository: DiaryRepository,
-    private val widgetSnapshotStore: Cut33WidgetSnapshotStore
+    private val widgetSnapshotStore: Cut33WidgetSnapshotStore,
+    private val mainDispatcher: CoroutineDispatcher,
+    private val customConnector: ControllerConnector?,
+    private val activeMediaRegistry: ActiveMediaRegistry = ActiveMediaRegistry()
 ) {
 
-    private val controllerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        audioPreferencesRepository: AudioPreferencesRepository,
+        usbDirectAudioManager: UsbDirectAudioManager,
+        @OptIn(UnstableApi::class) ebuR128AudioProcessor: EbuR128AudioProcessor,
+        sonicLogoPlayer: SonicLogoPlayer,
+        diaryRepository: DiaryRepository,
+        widgetSnapshotStore: Cut33WidgetSnapshotStore,
+        activeMediaRegistry: ActiveMediaRegistry
+    ) : this(
+        context = context,
+        audioPreferencesRepository = audioPreferencesRepository,
+        usbDirectAudioManager = usbDirectAudioManager,
+        ebuR128AudioProcessor = ebuR128AudioProcessor,
+        sonicLogoPlayer = sonicLogoPlayer,
+        diaryRepository = diaryRepository,
+        widgetSnapshotStore = widgetSnapshotStore,
+        mainDispatcher = Dispatchers.Main.immediate,
+        customConnector = null,
+        activeMediaRegistry = activeMediaRegistry
+    )
+
+    private val controllerScope = CoroutineScope(SupervisorJob() + mainDispatcher)
     private val connectionMutex = Mutex()
 
-    private var mediaController: MediaController? = null
+    private var playerGateway: PlayerGateway? = null
     private var progressPollingJob: Job? = null
+    private var idleStartWatchdogJob: Job? = null
+    private var awaitingPlayStartUntilMs: Long = 0L
+
+    @Volatile
+    private var pendingPlayAction: ((PlayerGateway) -> Unit)? = null
 
     private var latestPreferences = AudioPreferences()
     private var latestUsbStatus = UsbAudioStatus()
@@ -77,6 +209,10 @@ class PlaybackController @Inject constructor(
     private var lastObservedChannelCount = 0
     private var isRemoteCastActive = false
     private var activeCastDeviceName: String? = null
+    private var controllerStatus = ControllerConnectionStatus.CONNECTING
+    private var controllerFailureReason: String? = null
+    private var resolvedStreamHost: String = "NONE"
+    private var lastErrorDetail: String = "—"
 
     // Estado de telemetría Capa 1 / Capa 2 (sin duplicar por pausas ni reanudaciones)
     private var activeSessionKey: String? = null
@@ -88,19 +224,22 @@ class PlaybackController @Inject constructor(
     private val _playbackState = MutableStateFlow(PlaybackState())
     val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
 
+    private val _playbackProgress = MutableStateFlow(PlaybackProgress())
+    val playbackProgress: StateFlow<PlaybackProgress> = _playbackProgress.asStateFlow()
+
     private val playerListener = object : Player.Listener {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val prevItem = activeSessionItem
-            val currentState = _playbackState.value
+            val prevProgress = _playbackProgress.value
             val prevCompleted = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
                 (prevItem?.type == StreamType.ON_DEMAND_TRACK &&
-                    currentState.durationMs > 0L &&
-                    currentState.currentPositionMs >= (currentState.durationMs * 0.85).toLong())
+                    prevProgress.durationMs > 0L &&
+                    prevProgress.positionMs >= (prevProgress.durationMs * 0.85).toLong())
             flushActiveSessionTelemetry(isTrackCompleted = prevCompleted)
 
             syncStateFromPlayer(clearError = true)
-            resetSessionTelemetryFor(_playbackState.value.currentItem, mediaController?.isPlaying == true)
+            resetSessionTelemetryFor(_playbackState.value.currentItem, playerGateway?.isPlaying == true)
             updateProgressPolling()
             syncDspAndUsbRoute()
         }
@@ -115,11 +254,19 @@ class PlaybackController @Inject constructor(
             syncDspAndUsbRoute()
         }
 
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            syncStateFromPlayer()
+            updateProgressPolling()
+            syncDspAndUsbRoute()
+        }
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             val now = System.currentTimeMillis()
             if (isPlaying) {
+                awaitingPlayStartUntilMs = 0L
+                cancelIdleStartWatchdog()
                 if (activeSessionKey == null) {
-                    val domain = mediaController?.currentMediaItem?.toPlayableItemOrNull()
+                    val domain = playerGateway?.currentMediaItem?.toPlayableItemOrNull()
                         ?: _playbackState.value.currentItem
                     resetSessionTelemetryFor(domain, isPlayingNow = true)
                 } else {
@@ -136,6 +283,10 @@ class PlaybackController @Inject constructor(
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState != Player.STATE_IDLE) {
+                awaitingPlayStartUntilMs = 0L
+                cancelIdleStartWatchdog()
+            }
             if (playbackState == Player.STATE_ENDED) {
                 accumulateListenDelta(System.currentTimeMillis())
                 lastTelemetryTickWallMs = 0L
@@ -165,18 +316,29 @@ class PlaybackController @Inject constructor(
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            awaitingPlayStartUntilMs = 0L
+            cancelIdleStartWatchdog()
             accumulateListenDelta(System.currentTimeMillis())
             lastTelemetryTickWallMs = 0L
             flushActiveSessionTelemetry(isTrackCompleted = false)
-            val friendlyMessage = mapPlaybackError(error, _playbackState.value.currentItem)
+            val currentItem = _playbackState.value.currentItem
+            lastErrorDetail = formatErrorDetail(error)
+            Log.e(
+                AUDIO_LOG_TAG,
+                "Playback error code=${error.errorCodeName} itemId=${currentItem?.id} url=${currentItem?.streamUrl} detail=$lastErrorDetail",
+                error
+            )
+            val friendlyMessage = mapPlaybackError(error, currentItem)
             _playbackState.update { current ->
-                current.copy(
+                val updated = current.copy(
                     isPlaying = false,
+                    playWhenReady = false,
                     isBuffering = false,
                     errorMessage = friendlyMessage
                 )
+                updated.copy(engineDiagnostics = buildEngineDiagnostics(playerGateway))
             }
-            widgetSnapshotStore.publishPlaybackState(_playbackState.value.currentItem, false)
+            widgetSnapshotStore.publishPlaybackState(currentItem, false)
             usbDirectAudioManager.releasePreferredAttributes()
             stopProgressPolling()
         }
@@ -184,6 +346,9 @@ class PlaybackController @Inject constructor(
 
     init {
         controllerScope.launch {
+            if (customConnector == null) {
+                delay(STARTUP_CONTROLLER_DEFER_MS)
+            }
             ensureController(showErrorOnFailure = false)
         }
         controllerScope.launch {
@@ -210,6 +375,7 @@ class PlaybackController @Inject constructor(
         respectManualQueue: Boolean = true
     ) {
         if (items.isEmpty()) return
+        activeMediaRegistry.registerAll(items)
         val safeIndex = startIndex.coerceIn(0, items.lastIndex)
 
         val current = _playbackState.value
@@ -250,10 +416,12 @@ class PlaybackController @Inject constructor(
     }
 
     fun playItemNow(item: PlayableItem) {
+        activeMediaRegistry.register(item)
         executePlayQueue(items = listOf(item), startIndex = 0, markManualQueue = false)
     }
 
     fun playNext(item: PlayableItem) {
+        activeMediaRegistry.register(item)
         controllerScope.launch {
             val controller = ensureController() ?: return@launch
             if (controller.mediaItemCount == 0) {
@@ -268,6 +436,7 @@ class PlaybackController @Inject constructor(
     }
 
     fun addToQueue(item: PlayableItem) {
+        activeMediaRegistry.register(item)
         controllerScope.launch {
             val controller = ensureController() ?: return@launch
             if (controller.mediaItemCount == 0) {
@@ -301,13 +470,18 @@ class PlaybackController @Inject constructor(
     }
 
     fun jumpToQueueIndex(index: Int) {
+        val action: (PlayerGateway) -> Unit = { controller ->
+            if (index in 0 until controller.mediaItemCount) {
+                _playbackState.update { it.copy(errorMessage = null, playWhenReady = true, isBuffering = true) }
+                controller.seekTo(index, 0L)
+                controller.prepare()
+                controller.play()
+            }
+        }
+        pendingPlayAction = action
         controllerScope.launch {
             val controller = ensureController() ?: return@launch
-            if (index !in 0 until controller.mediaItemCount) return@launch
-            _playbackState.update { it.copy(errorMessage = null, isBuffering = true) }
-            controller.seekTo(index, 0L)
-            controller.prepare()
-            controller.play()
+            flushPendingPlayAction(controller)
         }
     }
 
@@ -332,22 +506,85 @@ class PlaybackController @Inject constructor(
     }
 
     fun togglePlayPause() {
-        controllerScope.launch {
-            val controller = ensureController() ?: return@launch
-            if (controller.mediaItemCount == 0) return@launch
+        val existingController = playerGateway?.takeIf { it.isConnected }
+        if (existingController != null && existingController.mediaItemCount > 0) {
+            performToggleOnConnectedController(existingController)
+            return
+        }
 
-            if (controller.isPlaying) {
-                controller.pause()
+        val currentState = _playbackState.value
+        val fallbackQueue = currentState.queueItems.ifEmpty {
+            listOfNotNull(currentState.currentItem)
+        }
+        val fallbackIndex = currentState.currentQueueIndex
+            .takeIf { it in fallbackQueue.indices }
+            ?: 0
+
+        if (fallbackQueue.isNotEmpty()) {
+            activeMediaRegistry.registerAll(fallbackQueue)
+        }
+
+        if (existingController == null && fallbackQueue.isNotEmpty()) {
+            // Reencolar la reproducción pendiente si MediaController aún está conectando o reconectando.
+            executePlayQueue(
+                items = fallbackQueue,
+                startIndex = fallbackIndex,
+                markManualQueue = currentState.hasManualQueue
+            )
+            return
+        }
+
+        pendingPlayAction = { controller ->
+            if (controller.mediaItemCount == 0 && fallbackQueue.isNotEmpty()) {
+                dispatchQueueToController(
+                    controller = controller,
+                    items = fallbackQueue,
+                    startIndex = fallbackIndex
+                )
+            } else if (controller.mediaItemCount > 0) {
+                performToggleOnConnectedController(controller)
             } else {
-                _playbackState.update { it.copy(errorMessage = null) }
-                if (controller.playbackState == Player.STATE_IDLE) {
-                    controller.prepare()
-                } else if (controller.playbackState == Player.STATE_ENDED) {
-                    controller.seekTo(0L)
-                }
-                controller.play()
+                Log.e(AUDIO_LOG_TAG, "togglePlayPause ignored: no items loaded in player or state")
             }
         }
+
+        controllerScope.launch {
+            val controller = ensureController(showErrorOnFailure = true) ?: return@launch
+            flushPendingPlayAction(controller)
+        }
+    }
+
+    private fun performToggleOnConnectedController(controller: PlayerGateway) {
+        if (!controller.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)) {
+            reportCommandUnavailable("COMMAND_PLAY_PAUSE")
+            return
+        }
+        val activeOrStarting = controller.isPlaying ||
+            (controller.playWhenReady && controller.playbackState == Player.STATE_BUFFERING)
+        if (activeOrStarting) {
+            awaitingPlayStartUntilMs = 0L
+            cancelIdleStartWatchdog()
+            controller.pause()
+            _playbackState.update { it.copy(playWhenReady = false, isPlaying = false, isBuffering = false) }
+        } else {
+            awaitingPlayStartUntilMs = SystemClock.elapsedRealtime() + OPTIMISTIC_START_WINDOW_MS
+            lastErrorDetail = "—"
+            _playbackState.update {
+                it.copy(
+                    errorMessage = null,
+                    playWhenReady = true,
+                    isBuffering = controller.playbackState != Player.STATE_READY
+                )
+            }
+            if (controller.playbackState == Player.STATE_IDLE) {
+                controller.prepare()
+            } else if (controller.playbackState == Player.STATE_ENDED) {
+                controller.seekTo(0L)
+            }
+            controller.play()
+            scheduleIdleStartWatchdog()
+        }
+        syncStateFromPlayer(clearError = !activeOrStarting)
     }
 
     fun seekTo(positionMs: Long) {
@@ -364,53 +601,70 @@ class PlaybackController @Inject constructor(
             }
 
             controller.seekTo(clampedPosition)
-            _playbackState.update { it.copy(currentPositionMs = clampedPosition) }
+            _playbackProgress.update { current ->
+                current.copy(
+                    positionMs = clampedPosition,
+                    durationMs = safeDuration,
+                    isLive = false
+                )
+            }
         }
     }
 
     fun seekBy(deltaMs: Long) {
         val current = _playbackState.value
         if (current.isLiveStream) return
-        val target = (current.currentPositionMs + deltaMs).coerceIn(0L, current.durationMs.coerceAtLeast(0L))
+        val progress = _playbackProgress.value
+        val target = (progress.positionMs + deltaMs).coerceIn(0L, progress.durationMs.coerceAtLeast(0L))
         seekTo(target)
     }
 
     fun skipToNext() {
-        controllerScope.launch {
-            val controller = ensureController() ?: return@launch
+        val action: (PlayerGateway) -> Unit = { controller ->
             if (controller.hasNextMediaItem()) {
-                _playbackState.update { it.copy(errorMessage = null, isBuffering = true) }
+                _playbackState.update { it.copy(errorMessage = null, playWhenReady = true, isBuffering = true) }
                 controller.seekToNextMediaItem()
                 controller.prepare()
                 controller.play()
             }
         }
+        pendingPlayAction = action
+        controllerScope.launch {
+            val controller = ensureController() ?: return@launch
+            flushPendingPlayAction(controller)
+        }
     }
 
     fun skipToPrevious() {
-        controllerScope.launch {
-            val controller = ensureController() ?: return@launch
+        val action: (PlayerGateway) -> Unit = { controller ->
             val currentItem = _playbackState.value.currentItem
-
             if (currentItem?.type == StreamType.ON_DEMAND_TRACK &&
                 controller.currentPosition > RESTART_TRACK_THRESHOLD_MS
             ) {
                 controller.seekTo(0L)
-                _playbackState.update { it.copy(currentPositionMs = 0L) }
-                return@launch
-            }
-
-            if (controller.hasPreviousMediaItem()) {
-                _playbackState.update { it.copy(errorMessage = null, isBuffering = true) }
+                _playbackProgress.update { it.copy(positionMs = 0L) }
+            } else if (controller.hasPreviousMediaItem()) {
+                _playbackState.update { it.copy(errorMessage = null, playWhenReady = true, isBuffering = true) }
                 controller.seekToPreviousMediaItem()
                 controller.prepare()
                 controller.play()
             }
         }
+        pendingPlayAction = action
+        controllerScope.launch {
+            val controller = ensureController() ?: return@launch
+            flushPendingPlayAction(controller)
+        }
     }
 
     fun clearError() {
-        _playbackState.update { it.copy(errorMessage = null) }
+        lastErrorDetail = "—"
+        _playbackState.update { current ->
+            current.copy(
+                errorMessage = null,
+                engineDiagnostics = buildEngineDiagnostics(playerGateway)
+            )
+        }
     }
 
     private fun executePlayQueue(
@@ -419,93 +673,240 @@ class PlaybackController @Inject constructor(
         markManualQueue: Boolean
     ) {
         if (items.isEmpty()) return
+        activeMediaRegistry.registerAll(items)
         val safeIndex = startIndex.coerceIn(0, items.lastIndex)
-        lastObservedCodecLabel = items[safeIndex].metadata.codec ?: "—"
+        val targetItem = items[safeIndex]
+        lastObservedCodecLabel = targetItem.metadata.codec ?: "—"
         lastObservedMimeType = null
         lastObservedSampleRateHz = 0
-        lastObservedBitrateBps = (items[safeIndex].metadata.bitrateKbps ?: 0) * 1000
+        lastObservedBitrateBps = (targetItem.metadata.bitrateKbps ?: 0) * 1000
         lastObservedChannelCount = 0
+        resolvedStreamHost = extractStreamHost(targetItem)
+        lastErrorDetail = "—"
+        awaitingPlayStartUntilMs = SystemClock.elapsedRealtime() + OPTIMISTIC_START_WINDOW_MS
+
+        _playbackProgress.value = PlaybackProgress(
+            positionMs = 0L,
+            durationMs = targetItem.durationMs ?: 0L,
+            isLive = targetItem.type == StreamType.LIVE_RADIO
+        )
+        _playbackState.update { current ->
+            val updated = current.copy(
+                currentItem = targetItem,
+                isPlaying = false,
+                playWhenReady = true,
+                isBuffering = true,
+                errorMessage = null,
+                queueItems = items,
+                currentQueueIndex = safeIndex,
+                hasManualQueue = markManualQueue
+            )
+            updated.copy(
+                signalPath = buildSignalPathInfo(updated),
+                engineDiagnostics = buildEngineDiagnostics(playerGateway)
+            )
+        }
+
+        // Guardar acción pendiente para ejecutarla apenas conecte MediaController
+        pendingPlayAction = { controller ->
+            dispatchQueueToController(
+                controller = controller,
+                items = items,
+                startIndex = safeIndex
+            )
+        }
 
         controllerScope.launch {
-            val controller = ensureController() ?: return@launch
-            val mediaItems = items.map { it.toMediaItem() }
-
-            _playbackState.update { current ->
-                val updated = current.copy(
-                    currentItem = items[safeIndex],
-                    isBuffering = true,
-                    errorMessage = null,
-                    currentPositionMs = 0L,
-                    durationMs = items[safeIndex].durationMs ?: 0L,
-                    queueItems = items,
-                    currentQueueIndex = safeIndex,
-                    hasManualQueue = markManualQueue
-                )
-                updated.copy(signalPath = buildSignalPathInfo(updated))
-            }
-
-            sonicLogoPlayer.playIfOptedIn(latestPreferences.sonicLogoEnabled)
-            syncDspAndUsbRoute()
-            controller.setMediaItems(mediaItems, safeIndex, C.TIME_UNSET)
-            controller.prepare()
-            controller.play()
+            val controller = ensureController(showErrorOnFailure = true) ?: return@launch
+            flushPendingPlayAction(controller)
         }
     }
 
-    private suspend fun ensureController(showErrorOnFailure: Boolean = true): MediaController? {
-        mediaController?.let { existing ->
+    private fun dispatchQueueToController(
+        controller: PlayerGateway,
+        items: List<PlayableItem>,
+        startIndex: Int
+    ) {
+        if (items.isEmpty()) return
+        activeMediaRegistry.registerAll(items)
+        val safeIndex = startIndex.coerceIn(0, items.lastIndex)
+
+        val missingCommand = when {
+            !controller.isCommandAvailable(Player.COMMAND_SET_MEDIA_ITEM) -> "COMMAND_SET_MEDIA_ITEM"
+            !controller.isCommandAvailable(Player.COMMAND_PREPARE) -> "COMMAND_PREPARE"
+            !controller.isCommandAvailable(Player.COMMAND_PLAY_PAUSE) -> "COMMAND_PLAY_PAUSE"
+            else -> null
+        }
+        if (missingCommand != null) {
+            reportCommandUnavailable(missingCommand)
+            return
+        }
+
+        val mediaItems = items.map { it.toMediaItem() }
+        val targetUri = mediaItems[safeIndex].localConfiguration?.uri
+        if (targetUri == null || targetUri == Uri.EMPTY) {
+            awaitingPlayStartUntilMs = 0L
+            lastErrorDetail = "INVALID_STREAM_URI (${items[safeIndex].id})"
+            _playbackState.update { current ->
+                current.copy(
+                    isPlaying = false,
+                    playWhenReady = false,
+                    isBuffering = false,
+                    errorMessage = context.cut33LocalizedContext().getString(R.string.error_playback_unavailable),
+                    engineDiagnostics = buildEngineDiagnostics(controller)
+                )
+            }
+            return
+        }
+
+        resolvedStreamHost = extractStreamHost(items[safeIndex])
+        awaitingPlayStartUntilMs = SystemClock.elapsedRealtime() + OPTIMISTIC_START_WINDOW_MS
+        sonicLogoPlayer.playIfOptedIn(latestPreferences.sonicLogoEnabled)
+        syncDspAndUsbRoute()
+        controller.setMediaItems(mediaItems, safeIndex, C.TIME_UNSET)
+        controller.prepare()
+        controller.play()
+        scheduleIdleStartWatchdog()
+        syncStateFromPlayer(clearError = true)
+    }
+
+    private fun flushPendingPlayAction(controller: PlayerGateway) {
+        val action = pendingPlayAction ?: return
+        pendingPlayAction = null
+        action(controller)
+    }
+
+    private suspend fun ensureController(showErrorOnFailure: Boolean = true): PlayerGateway? {
+        playerGateway?.let { existing ->
             if (existing.isConnected) return existing
         }
 
         return connectionMutex.withLock {
-            mediaController?.let { existing ->
+            playerGateway?.let { existing ->
                 if (existing.isConnected) return@withLock existing
             }
 
-            try {
-                val sessionToken = SessionToken(
-                    context,
-                    ComponentName(context, MusicPlaybackService::class.java)
+            controllerStatus = ControllerConnectionStatus.CONNECTING
+            controllerFailureReason = null
+            _playbackState.update { current ->
+                current.copy(
+                    isControllerConnected = false,
+                    engineDiagnostics = buildEngineDiagnostics(playerGateway)
                 )
-                val controller = MediaController.Builder(context, sessionToken)
-                    .buildAsync()
-                    .await()
+            }
 
-                controller.addListener(playerListener)
-                mediaController = controller
+            val maxAttempts = if (showErrorOnFailure) MAX_CONNECT_ATTEMPTS else 1
+            var lastError: Throwable? = null
 
-                _playbackState.update { it.copy(isControllerConnected = true, errorMessage = null) }
-                extractActiveAudioFormat(controller.currentTracks)
-                syncStateFromPlayer()
-                updateProgressPolling()
-                syncDspAndUsbRoute()
-                controller
-            } catch (e: Exception) {
-                _playbackState.update { current ->
-                    current.copy(
-                        isControllerConnected = false,
-                        isBuffering = false,
-                        errorMessage = if (showErrorOnFailure) {
-                            context.cut33LocalizedContext().getString(R.string.error_playback_unavailable)
-                        } else {
-                            current.errorMessage
+            for (attempt in 1..maxAttempts) {
+                try {
+                    val controller = connectGateway()
+                    if (controller != null) {
+                        controller.addListener(playerListener)
+                        playerGateway = controller
+                        controllerStatus = ControllerConnectionStatus.CONNECTED
+                        controllerFailureReason = null
+
+                        _playbackState.update { current ->
+                            current.copy(
+                                isControllerConnected = true,
+                                errorMessage = null,
+                                engineDiagnostics = buildEngineDiagnostics(controller)
+                            )
                         }
+                        extractActiveAudioFormat(controller.currentTracks)
+                        syncStateFromPlayer()
+                        updateProgressPolling()
+                        syncDspAndUsbRoute()
+                        flushPendingPlayAction(controller)
+                        return@withLock controller
+                    }
+                    lastError = IllegalStateException("MediaController returned null")
+                } catch (e: Exception) {
+                    lastError = e
+                    Log.e(
+                        AUDIO_LOG_TAG,
+                        "Failed connecting MediaController (attempt $attempt/$maxAttempts)",
+                        e
                     )
                 }
-                null
+
+                if (attempt < maxAttempts) {
+                    delay(CONNECT_RETRY_DELAY_MS)
+                }
             }
+
+            Log.e(
+                AUDIO_LOG_TAG,
+                "MediaController unavailable after $maxAttempts attempt(s)",
+                lastError
+            )
+            awaitingPlayStartUntilMs = 0L
+            cancelIdleStartWatchdog()
+            pendingPlayAction = null
+            controllerStatus = ControllerConnectionStatus.FAILED
+            val reason = lastError?.let { "${it.javaClass.simpleName}: ${it.message ?: "unavailable"}" }
+                ?: "MediaController unavailable"
+            controllerFailureReason = reason
+            lastErrorDetail = reason
+            _playbackState.update { current ->
+                current.copy(
+                    isControllerConnected = false,
+                    isPlaying = false,
+                    playWhenReady = false,
+                    isBuffering = false,
+                    errorMessage = if (showErrorOnFailure) {
+                        context.cut33LocalizedContext().getString(R.string.error_playback_unavailable)
+                    } else {
+                        current.errorMessage
+                    },
+                    engineDiagnostics = buildEngineDiagnostics(null)
+                )
+            }
+            null
         }
     }
 
+    private suspend fun connectGateway(): PlayerGateway? {
+        customConnector?.let { connector ->
+            return connector.connect()
+        }
+        val sessionToken = SessionToken(
+            context,
+            ComponentName(context, MusicPlaybackService::class.java)
+        )
+        val controllerFuture = MediaController.Builder(context, sessionToken).buildAsync()
+        val controller = withTimeoutOrNull(CONTROLLER_CONNECT_TIMEOUT_MS) {
+            controllerFuture.await()
+        }
+        if (controller == null) {
+            MediaController.releaseFuture(controllerFuture)
+            throw TimeoutException("MediaController connection timed out after ${CONTROLLER_CONNECT_TIMEOUT_MS}ms")
+        }
+        return MediaControllerGateway(controller)
+    }
+
     private fun syncStateFromPlayer(clearError: Boolean = false) {
-        val controller = mediaController ?: return
+        val controller = playerGateway ?: return
         updateCastRouteFromDeviceInfo(controller.deviceInfo)
         val domainItem = controller.currentMediaItem?.toPlayableItemOrNull()
-        val isLive = domainItem?.type == StreamType.LIVE_RADIO
+        val effectiveItem = domainItem ?: _playbackState.value.currentItem
+        val isLive = effectiveItem?.type == StreamType.LIVE_RADIO
 
-        val durationMs = if (isLive) 0L else resolveDurationMs(controller, domainItem)
+        val durationMs = if (isLive) 0L else resolveDurationMs(controller, effectiveItem)
         val positionMs = if (isLive) 0L else controller.currentPosition.coerceAtLeast(0L)
-        val isBuffering = controller.playbackState == Player.STATE_BUFFERING
+
+        // Evita pisar el estado optimista playWhenReady=true/isBuffering=true mientras MediaController
+        // aún está despachando setMediaItems/prepare por IPC y reporta STATE_IDLE transitoriamente.
+        val isOptimisticStartPending = SystemClock.elapsedRealtime() < awaitingPlayStartUntilMs &&
+            controller.playbackState == Player.STATE_IDLE &&
+            !controller.isPlaying
+        val isBuffering = controller.playbackState == Player.STATE_BUFFERING || isOptimisticStartPending
+        val effectivePlayWhenReady = controller.playWhenReady || isOptimisticStartPending
+
+        if (effectiveItem != null && resolvedStreamHost == "NONE") {
+            resolvedStreamHost = extractStreamHost(effectiveItem)
+        }
 
         val queue = buildList {
             for (i in 0 until controller.mediaItemCount) {
@@ -514,13 +915,18 @@ class PlaybackController @Inject constructor(
         }
         val activeIndex = controller.currentMediaItemIndex.takeIf { it in queue.indices } ?: -1
 
+        _playbackProgress.value = PlaybackProgress(
+            positionMs = positionMs,
+            durationMs = durationMs,
+            isLive = isLive
+        )
+
         _playbackState.update { current ->
             val updated = current.copy(
                 currentItem = domainItem ?: current.currentItem,
                 isPlaying = controller.isPlaying,
+                playWhenReady = effectivePlayWhenReady,
                 isBuffering = isBuffering,
-                currentPositionMs = positionMs,
-                durationMs = durationMs,
                 hasPrevious = controller.hasPreviousMediaItem(),
                 hasNext = controller.hasNextMediaItem(),
                 queueItems = if (queue.isNotEmpty()) queue else current.queueItems,
@@ -530,10 +936,121 @@ class PlaybackController @Inject constructor(
                 errorMessage = if (clearError) null else current.errorMessage,
                 isControllerConnected = controller.isConnected
             )
-            updated.copy(signalPath = buildSignalPathInfo(updated))
+            updated.copy(
+                signalPath = buildSignalPathInfo(updated),
+                engineDiagnostics = buildEngineDiagnostics(controller)
+            )
         }
         val latest = _playbackState.value
         widgetSnapshotStore.publishPlaybackState(latest.currentItem, latest.isPlaying)
+    }
+
+    private fun reportCommandUnavailable(commandName: String) {
+        awaitingPlayStartUntilMs = 0L
+        cancelIdleStartWatchdog()
+        lastErrorDetail = "MISSING_COMMAND ($commandName)"
+        Log.e(AUDIO_LOG_TAG, "MediaController missing required command: $commandName")
+        val locCtx = context.cut33LocalizedContext()
+        _playbackState.update { current ->
+            current.copy(
+                isPlaying = false,
+                playWhenReady = false,
+                isBuffering = false,
+                errorMessage = locCtx.getString(R.string.error_playback_unavailable),
+                engineDiagnostics = buildEngineDiagnostics(playerGateway)
+            )
+        }
+    }
+
+    private fun scheduleIdleStartWatchdog() {
+        cancelIdleStartWatchdog()
+        idleStartWatchdogJob = controllerScope.launch {
+            delay(IDLE_START_WATCHDOG_MS)
+            val controller = playerGateway
+            if (controller != null &&
+                controller.playbackState == Player.STATE_IDLE &&
+                !controller.isPlaying &&
+                _playbackState.value.playWhenReady
+            ) {
+                awaitingPlayStartUntilMs = 0L
+                val reason = "SESSION_IDLE_TIMEOUT (items=${controller.mediaItemCount}, connected=${controller.isConnected})"
+                lastErrorDetail = reason
+                Log.e(AUDIO_LOG_TAG, "Playback stalled in STATE_IDLE: $reason")
+                val currentItem = _playbackState.value.currentItem
+                val locCtx = context.cut33LocalizedContext()
+                _playbackState.update { current ->
+                    current.copy(
+                        isPlaying = false,
+                        playWhenReady = false,
+                        isBuffering = false,
+                        errorMessage = locCtx.getString(
+                            if (currentItem?.type == StreamType.LIVE_RADIO) {
+                                R.string.error_playback_station_offline
+                            } else {
+                                R.string.error_playback_unavailable
+                            }
+                        ),
+                        engineDiagnostics = buildEngineDiagnostics(controller)
+                    )
+                }
+            }
+        }
+    }
+
+    private fun cancelIdleStartWatchdog() {
+        idleStartWatchdogJob?.cancel()
+        idleStartWatchdogJob = null
+    }
+
+    private fun buildEngineDiagnostics(controller: PlayerGateway?): PlaybackEngineDiagnostics {
+        val status = when {
+            controller?.isConnected == true -> ControllerConnectionStatus.CONNECTED
+            controllerStatus == ControllerConnectionStatus.FAILED -> ControllerConnectionStatus.FAILED
+            else -> controllerStatus
+        }
+        val commandsSummary = if (controller == null || !controller.isConnected) {
+            if (status == ControllerConnectionStatus.FAILED) "UNAVAILABLE" else "CHECKING"
+        } else {
+            val missing = buildList {
+                if (!controller.isCommandAvailable(Player.COMMAND_PLAY_PAUSE)) add("PLAY")
+                if (!controller.isCommandAvailable(Player.COMMAND_PREPARE)) add("PREP")
+                if (!controller.isCommandAvailable(Player.COMMAND_SET_MEDIA_ITEM)) add("SET")
+                if (!controller.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS)) add("QUEUE")
+            }
+            if (missing.isEmpty()) "PLAY/PREP/SET OK" else "MISSING(${missing.joinToString(",")})"
+        }
+        return PlaybackEngineDiagnostics(
+            controllerStatus = status,
+            controllerFailureReason = controllerFailureReason,
+            commandsSummary = commandsSummary,
+            exoPlaybackState = controller?.playbackState ?: Player.STATE_IDLE,
+            playWhenReady = controller?.playWhenReady ?: false,
+            isPlaying = controller?.isPlaying ?: false,
+            exoMediaItemCount = controller?.mediaItemCount ?: 0,
+            resolvedStreamHost = resolvedStreamHost,
+            lastErrorDetail = lastErrorDetail
+        )
+    }
+
+    private fun extractStreamHost(item: PlayableItem?): String {
+        val rawUrl = item?.streamUrl?.trim().orEmpty()
+        if (rawUrl.isBlank()) return "NONE"
+        val parsed = runCatching { Uri.parse(rawUrl) }.getOrNull() ?: return "NONE"
+        val scheme = parsed.scheme?.lowercase(Locale.ROOT)
+        if (scheme == "file" || (scheme == null && rawUrl.startsWith("/"))) {
+            return "LOCAL_FILE"
+        }
+        return parsed.host?.takeIf { it.isNotBlank() } ?: "LOCAL_FILE"
+    }
+
+    private fun formatErrorDetail(error: PlaybackException): String {
+        val causeMsg = error.cause?.message?.takeIf { it.isNotBlank() }
+            ?: error.message?.takeIf { it.isNotBlank() }
+        return if (causeMsg != null) {
+            "${error.errorCodeName}: $causeMsg"
+        } else {
+            error.errorCodeName
+        }
     }
 
     @OptIn(UnstableApi::class)
@@ -654,7 +1171,7 @@ class PlaybackController @Inject constructor(
         }
     }
 
-    private fun resolveDurationMs(controller: MediaController, item: PlayableItem?): Long {
+    private fun resolveDurationMs(controller: PlayerGateway, item: PlayableItem?): Long {
         val playerDuration = controller.duration
         if (playerDuration != C.TIME_UNSET && playerDuration > 0L) {
             return playerDuration
@@ -675,7 +1192,7 @@ class PlaybackController @Inject constructor(
 
         progressPollingJob = controllerScope.launch {
             while (isActive) {
-                val controller = mediaController
+                val controller = playerGateway
                 if (controller == null || !controller.isPlaying) break
 
                 val currentItem = _playbackState.value.currentItem
@@ -691,12 +1208,11 @@ class PlaybackController @Inject constructor(
                     val durationMs = resolveDurationMs(controller, currentItem)
                     val positionMs = controller.currentPosition.coerceAtLeast(0L)
 
-                    _playbackState.update { current ->
-                        current.copy(
-                            currentPositionMs = positionMs,
-                            durationMs = durationMs
-                        )
-                    }
+                    _playbackProgress.value = PlaybackProgress(
+                        positionMs = positionMs,
+                        durationMs = durationMs,
+                        isLive = false
+                    )
                     if (now - lastTelemetryFlushWallMs >= TELEMETRY_FLUSH_INTERVAL_MS) {
                         flushActiveSessionTelemetry(isTrackCompleted = false)
                     }
@@ -734,7 +1250,7 @@ class PlaybackController @Inject constructor(
             val delta = (nowWallMs - prevTick).coerceAtMost(10_000L)
             activeListenedMs += delta
         }
-        if (mediaController?.isPlaying == true) {
+        if (playerGateway?.isPlaying == true) {
             lastTelemetryTickWallMs = nowWallMs
         }
     }
@@ -746,9 +1262,10 @@ class PlaybackController @Inject constructor(
         if (listened < 1_000L && !isTrackCompleted) return
 
         val stateSnapshot = _playbackState.value
+        val progressSnapshot = _playbackProgress.value
         val contextItems = stateSnapshot.queueItems
-        val posMs = stateSnapshot.currentPositionMs
-        val durMs = stateSnapshot.durationMs
+        val posMs = progressSnapshot.positionMs
+        val durMs = progressSnapshot.durationMs
         lastTelemetryFlushWallMs = System.currentTimeMillis()
 
         controllerScope.launch {
@@ -792,10 +1309,22 @@ class PlaybackController @Inject constructor(
         }
     }
 
+    @VisibleForTesting
+    internal fun simulatePlaybackError(error: PlaybackException) {
+        playerListener.onPlayerError(error)
+    }
+
     companion object {
+        private const val AUDIO_LOG_TAG = "Cut33Audio"
         private const val PROGRESS_POLL_INTERVAL_MS = 250L
         private const val LIVE_TELEMETRY_POLL_INTERVAL_MS = 2_500L
         private const val TELEMETRY_FLUSH_INTERVAL_MS = 5_000L
         private const val RESTART_TRACK_THRESHOLD_MS = 3_000L
+        private const val MAX_CONNECT_ATTEMPTS = 3
+        private const val CONNECT_RETRY_DELAY_MS = 250L
+        private const val CONTROLLER_CONNECT_TIMEOUT_MS = 8_000L
+        private const val STARTUP_CONTROLLER_DEFER_MS = 180L
+        private const val OPTIMISTIC_START_WINDOW_MS = 4_000L
+        private const val IDLE_START_WATCHDOG_MS = 8_000L
     }
 }

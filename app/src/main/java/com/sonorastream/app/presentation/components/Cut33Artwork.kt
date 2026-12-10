@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -31,7 +33,7 @@ import com.sonorastream.app.presentation.theme.Cut33Theme
  * - Proporción estricta 1:1 y radio 0 dp absoluto (clip aplicado estrictamente después de sharedElement).
  * - Guarda perimetral de contraste de 0.5 dp (ink.primary al 8% oscuro / 10% claro).
  * - Cero botones, gradientes ni overlays invasivos sobre la imagen.
- * - Coil 3 con placeholderMemoryCacheKey enlazado para eliminar destellos en blanco.
+ * - Coil 3 con tamaño exacto en píxeles y crossfade de 150 ms sin saturar la memoria gráfica.
  */
 @Composable
 fun Cut33Artwork(
@@ -40,7 +42,8 @@ fun Cut33Artwork(
     size: Dp? = null,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
-    placeholderMemoryCacheKey: String? = null
+    placeholderMemoryCacheKey: String? = null,
+    maxDecodePx: Int = 560
 ) {
     val colors = Cut33Theme.colors
     val isRadio = streamType == StreamType.LIVE_RADIO
@@ -52,6 +55,12 @@ fun Cut33Artwork(
             .aspectRatio(1f)
     }
     val effectiveSize = size ?: 180.dp
+    val density = LocalDensity.current
+    val decodePx = if (size != null) {
+        with(density) { size.roundToPx().coerceIn(48, maxDecodePx) }
+    } else {
+        maxDecodePx.coerceAtLeast(120)
+    }
 
     Box(
         modifier = sizedModifier
@@ -77,13 +86,17 @@ fun Cut33Artwork(
 
         if (artworkUrl.isNotBlank()) {
             val context = LocalContext.current
-            AsyncImage(
-                model = ImageRequest.Builder(context)
+            val request = remember(artworkUrl, decodePx, placeholderMemoryCacheKey, context) {
+                ImageRequest.Builder(context)
                     .data(artworkUrl)
+                    .size(decodePx, decodePx)
                     .memoryCacheKey(artworkUrl)
                     .placeholderMemoryCacheKey(placeholderMemoryCacheKey ?: artworkUrl)
-                    .crossfade(true)
-                    .build(),
+                    .crossfade(150)
+                    .build()
+            }
+            AsyncImage(
+                model = request,
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()

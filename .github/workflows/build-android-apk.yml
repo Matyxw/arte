@@ -1,4 +1,4 @@
-name: Build Android Debug APK
+name: Build Android APKs (Debug & Benchmark)
 
 on:
   push:
@@ -8,11 +8,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
-    name: Assemble Debug APK
+    name: Assemble Debug & Benchmark APKs
     runs-on: ubuntu-latest
 
     steps:
@@ -60,10 +60,10 @@ jobs:
             yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           fi
 
-      - name: Build Debug APK
+      - name: Build Debug and Benchmark APKs
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: ./gradlew assembleDebug --stacktrace
+        run: ./gradlew assembleDebug assembleBenchmark --stacktrace
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
@@ -72,3 +72,31 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
           if-no-files-found: error
+
+      - name: Upload Benchmark APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-benchmark-apk
+          path: app/build/outputs/apk/benchmark/app-benchmark.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publish APKs to latest GitHub Release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest \
+              app/build/outputs/apk/debug/app-debug.apk \
+              app/build/outputs/apk/benchmark/app-benchmark.apk \
+              --clobber
+          else
+            gh release create latest \
+              app/build/outputs/apk/debug/app-debug.apk \
+              app/build/outputs/apk/benchmark/app-benchmark.apk \
+              --target "${GITHUB_SHA}" \
+              --title "Latest APKs (Debug & Benchmark)" \
+              --notes "Build automático desde ${GITHUB_REF_NAME} (${GITHUB_SHA})."
+          fi

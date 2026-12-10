@@ -1,8 +1,5 @@
 package com.sonorastream.app.presentation.components
 
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -48,7 +45,6 @@ import com.sonorastream.app.presentation.haptics.Cut33HapticEvent
 import com.sonorastream.app.presentation.haptics.rememberCut33Haptics
 import com.sonorastream.app.presentation.theme.Cut33Motion
 import com.sonorastream.app.presentation.theme.Cut33Theme
-import com.sonorastream.app.presentation.theme.rememberReducedMotion
 import java.util.Locale
 
 /**
@@ -74,7 +70,6 @@ fun formatDurationMs(durationMs: Long?): String {
  * - Botón ••• (>= 48 dp) abre la Hoja de Acciones (Play Next, Añadir al final, Estante, Ficha, Señal).
  * - Portada soberana 1:1 (0 dp, guarda 0.5 dp, cero overlays encima).
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun PlayableItemRow(
     item: PlayableItem,
@@ -84,14 +79,10 @@ fun PlayableItemRow(
     onOpenDetail: () -> Unit,
     onPlayNow: () -> Unit,
     onMoreClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null,
-    sharedArtworkKey: String? = null
+    modifier: Modifier = Modifier
 ) {
     val colors = Cut33Theme.colors
     val spacing = Cut33Theme.spacing
-    val reducedMotion = rememberReducedMotion()
     val haptics = rememberCut33Haptics()
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -159,13 +150,7 @@ fun PlayableItemRow(
                     streamType = item.type,
                     size = 52.dp,
                     contentDescription = item.title,
-                    placeholderMemoryCacheKey = item.artworkUrl,
-                    modifier = Modifier.cut33SharedElement(
-                        key = sharedArtworkKey,
-                        sharedTransitionScope = sharedTransitionScope,
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        reducedMotion = reducedMotion
-                    )
+                    placeholderMemoryCacheKey = item.artworkUrl
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))

@@ -30,19 +30,25 @@ import com.sonorastream.app.presentation.theme.Cut33Theme
 @Composable
 fun LiveBadge(
     modifier: Modifier = Modifier,
-    compact: Boolean = false
+    compact: Boolean = false,
+    animate: Boolean = false
 ) {
     val colors = Cut33Theme.colors
-    val infiniteTransition = rememberInfiniteTransition(label = "live_pulse")
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.28f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 850),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "live_indicator_alpha"
-    )
+    val pulseAlpha = if (animate) {
+        val infiniteTransition = rememberInfiniteTransition(label = "live_pulse")
+        val animatedAlpha by infiniteTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 0.28f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 850),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "live_indicator_alpha"
+        )
+        animatedAlpha
+    } else {
+        1f
+    }
 
     val horizontalPadding = if (compact) 6.dp else 10.dp
     val verticalPadding = if (compact) 2.dp else 4.dp

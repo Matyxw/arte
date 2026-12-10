@@ -594,8 +594,15 @@ fun SettingsScreen(
                     )
                 }
 
+                // =============================================================
+                // 6. ACERCA DE Y FUENTES
+                // =============================================================
+                item(key = "ch_about") {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    SettingsChapterHeader(title = stringResource(id = R.string.settings_ch_about))
+                }
+
                 item(key = "settings_legal_footer") {
-                    Spacer(modifier = Modifier.height(8.dp))
                     LegalAttributionBanner()
                 }
             }
@@ -695,8 +702,8 @@ private fun SettingsSwitchRow(
                 onCheckedChange = onCheckedChange,
                 enabled = enabled,
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = colors.inkOnAccent,
-                    checkedTrackColor = colors.accentVermilion,
+                    checkedThumbColor = colors.bgCanvas,
+                    checkedTrackColor = colors.inkPrimary,
                     uncheckedThumbColor = colors.inkSecondary,
                     uncheckedTrackColor = colors.bgSurface2,
                     uncheckedBorderColor = colors.borderStrong
@@ -718,17 +725,6 @@ private fun SettingsActionRow(
 ) {
     val colors = Cut33Theme.colors
     val spacing = Cut33Theme.spacing
-
-    val pulseTransition = rememberInfiniteTransition(label = "settings_action_pulse")
-    val pulseAlpha by pulseTransition.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 0.85f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 700),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "settings_action_alpha"
-    )
 
     Column(
         modifier = Modifier
@@ -776,6 +772,16 @@ private fun SettingsActionRow(
         }
 
         if (isLoading) {
+            val pulseTransition = rememberInfiniteTransition(label = "settings_action_pulse")
+            val pulseAlpha by pulseTransition.animateFloat(
+                initialValue = 0.25f,
+                targetValue = 0.85f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 700),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "settings_action_alpha"
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

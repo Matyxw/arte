@@ -1,8 +1,5 @@
 package com.sonorastream.app.presentation.artist
 
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,7 +55,6 @@ import com.sonorastream.app.presentation.components.Cut33Artwork
 import com.sonorastream.app.presentation.components.Cut33FilterChip
 import com.sonorastream.app.presentation.components.Cut33IconButton
 import com.sonorastream.app.presentation.components.Cut33PrimaryButton
-import com.sonorastream.app.presentation.components.Cut33SharedKeys
 import com.sonorastream.app.presentation.components.EmptyStateView
 import com.sonorastream.app.presentation.components.ErrorRetryView
 import com.sonorastream.app.presentation.components.LoadingListPlaceholder
@@ -74,7 +70,7 @@ import com.sonorastream.app.presentation.theme.Cut33Theme
  * - Cero contadores de vanidad (oyentes mensuales, seguidores o rankings).
  * - Navegación estricta por artistId real.
  */
-@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ArtistScreen(
     artistId: String,
@@ -87,8 +83,6 @@ fun ArtistScreen(
     onMoreActions: (PlayableItem) -> Unit,
     contentBottomPadding: Dp,
     onShareFirstPressingCredits: ((ArtistDetail) -> Unit)? = null,
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null,
     viewModel: ArtistViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -242,7 +236,7 @@ fun ArtistScreen(
                                         modifier = Modifier.testTag("artist_play_all_button")
                                     ) {
                                         Icon(
-                                            painter = painterResource(id = Cut33Icons.Play),
+                                            painter = painterResource(id = Cut33Icons.PlayFilled),
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -334,7 +328,8 @@ fun ArtistScreen(
                             if (isExpanded && collection.tracks.isNotEmpty()) {
                                 itemsIndexed(
                                     items = collection.tracks,
-                                    key = { idx, t -> "col_${collection.id}_${t.id}_$idx" }
+                                    key = { idx, t -> "col_${collection.id}_${t.id}_$idx" },
+                                    contentType = { _, _ -> "playable_row" }
                                 ) { idx, track ->
                                     PlayableItemRow(
                                         item = track,
@@ -343,10 +338,7 @@ fun ArtistScreen(
                                         isFavorite = track.id in favoriteIds,
                                         onOpenDetail = { onOpenDetail(track) },
                                         onPlayNow = { onPlayQueue(collection.tracks, idx) },
-                                        onMoreClick = { onMoreActions(track) },
-                                        sharedTransitionScope = sharedTransitionScope,
-                                        animatedVisibilityScope = animatedVisibilityScope,
-                                        sharedArtworkKey = Cut33SharedKeys.listDetailArtwork(track.id)
+                                        onMoreClick = { onMoreActions(track) }
                                     )
                                 }
                             }
@@ -378,7 +370,8 @@ fun ArtistScreen(
                     } else {
                         itemsIndexed(
                             items = detail.tracks,
-                            key = { _, track -> "artist_track_${track.id}" }
+                            key = { _, track -> "artist_track_${track.id}" },
+                            contentType = { _, _ -> "playable_row" }
                         ) { index, track ->
                             PlayableItemRow(
                                 item = track,
@@ -387,10 +380,7 @@ fun ArtistScreen(
                                 isFavorite = track.id in favoriteIds,
                                 onOpenDetail = { onOpenDetail(track) },
                                 onPlayNow = { onPlayQueue(detail.tracks, index) },
-                                onMoreClick = { onMoreActions(track) },
-                                sharedTransitionScope = sharedTransitionScope,
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                sharedArtworkKey = Cut33SharedKeys.listDetailArtwork(track.id)
+                                onMoreClick = { onMoreActions(track) }
                             )
                         }
                     }

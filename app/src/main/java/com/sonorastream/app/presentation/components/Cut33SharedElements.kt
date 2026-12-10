@@ -10,7 +10,6 @@ import androidx.compose.ui.geometry.Rect
 import com.sonorastream.app.presentation.theme.Cut33Motion
 
 object Cut33SharedKeys {
-    fun listDetailArtwork(itemId: String): String = "list_detail_artwork_$itemId"
     fun miniStageArtwork(itemId: String): String = "mini_stage_artwork_$itemId"
     fun miniStageTitle(itemId: String): String = "mini_stage_title_$itemId"
 }

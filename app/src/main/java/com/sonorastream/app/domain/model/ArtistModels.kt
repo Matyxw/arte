@@ -1,5 +1,8 @@
 package com.sonorastream.app.domain.model
 
+import androidx.compose.runtime.Immutable
+
+@Immutable
 data class ArtistProfile(
     val id: String,
     val name: String,
@@ -11,6 +14,7 @@ data class ArtistProfile(
     val coverPhotoUrl: String = ""
 )
 
+@Immutable
 data class ArtistCollection(
     val id: String,
     val title: String,
@@ -21,6 +25,7 @@ data class ArtistCollection(
     val releaseDate: String? = null
 )
 
+@Immutable
 data class ArtistDetail(
     val profile: ArtistProfile,
     val tracks: List<PlayableItem>,

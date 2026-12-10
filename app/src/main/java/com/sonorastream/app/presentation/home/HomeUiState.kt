@@ -1,6 +1,7 @@
 package com.sonorastream.app.presentation.home
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
 import com.sonorastream.app.R
 import com.sonorastream.app.domain.model.PlayableItem
 
@@ -9,6 +10,7 @@ enum class HomeTab(@StringRes val labelRes: Int) {
     RADIOS(R.string.room_tab_radios)
 }
 
+@Immutable
 data class RadioCountryOption(
     val code: String
 )
@@ -16,6 +18,7 @@ data class RadioCountryOption(
 /**
  * Estado inmutable de la pantalla Inicio/Explorar.
  */
+@Immutable
 data class HomeUiState(
     val selectedTab: HomeTab = HomeTab.TRACKS,
     val tracks: List<PlayableItem> = emptyList(),

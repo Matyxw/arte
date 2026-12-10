@@ -1,8 +1,5 @@
 package com.sonorastream.app.presentation.home
 
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -48,7 +45,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -61,22 +57,18 @@ import com.sonorastream.app.presentation.components.Cut33Artwork
 import com.sonorastream.app.presentation.components.Cut33FilterChip
 import com.sonorastream.app.presentation.components.Cut33IconButton
 import com.sonorastream.app.presentation.components.Cut33PrimaryButton
-import com.sonorastream.app.presentation.components.Cut33SharedKeys
 import com.sonorastream.app.presentation.components.EmptyStateView
 import com.sonorastream.app.presentation.components.ErrorRetryView
-import com.sonorastream.app.presentation.components.LegalAttributionBanner
 import com.sonorastream.app.presentation.components.LiveBadge
 import com.sonorastream.app.presentation.components.LoadingListPlaceholder
 import com.sonorastream.app.presentation.components.PlayableItemRow
 import com.sonorastream.app.presentation.components.brand.Cut33Icons
 import com.sonorastream.app.presentation.components.brand.Cut33Wordmark
-import com.sonorastream.app.presentation.components.cut33SharedElement
 import com.sonorastream.app.presentation.haptics.Cut33HapticEvent
 import com.sonorastream.app.presentation.haptics.rememberCut33Haptics
 import com.sonorastream.app.presentation.i18n.Cut33LocaleHelper
 import com.sonorastream.app.presentation.i18n.cut33ActiveLocale
 import com.sonorastream.app.presentation.theme.Cut33Theme
-import com.sonorastream.app.presentation.theme.rememberReducedMotion
 
 /**
  * La Sala — Destino principal de CUT 33 (v7.0 §8.1):
@@ -85,7 +77,7 @@ import com.sonorastream.app.presentation.theme.rememberReducedMotion
  * - Bloque "Selección de la Casa" editorial en bg.surface-1 con Newsreader y firma humana.
  * - Cortes Open Audio (Audius) y Radios en Vivo (RadioBrowser) con tap al Detalle + Play 1-toque.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     currentPlayingId: String?,
@@ -101,8 +93,6 @@ fun HomeScreen(
     isExpandedPane: Boolean = false,
     hingeWidthDp: Dp = 0.dp,
     listState: LazyListState = rememberLazyListState(),
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -110,7 +100,6 @@ fun HomeScreen(
     val spacing = Cut33Theme.spacing
     val activeLocale = LocalContext.current.cut33ActiveLocale()
     val haptics = rememberCut33Haptics()
-    val reducedMotion = rememberReducedMotion()
     var isAtrilEditMode by rememberSaveable { mutableStateOf(false) }
 
     Column(
@@ -128,14 +117,8 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Box(modifier = Modifier.weight(1f)) {
                     Cut33Wordmark(fontSize = 22.sp)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(id = R.string.room_subtitle),
-                        style = Cut33Theme.typography.bodyUI,
-                        color = colors.inkSecondary
-                    )
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -204,7 +187,11 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(bottom = 8.dp)
             ) {
-                items(HomeUiState.countryOptions, key = { it.code }) { option ->
+                items(
+                    items = HomeUiState.countryOptions,
+                    key = { it.code },
+                    contentType = { "country_chip" }
+                ) { option ->
                     Cut33FilterChip(
                         label = Cut33LocaleHelper.countryDisplayName(option.code, activeLocale),
                         selected = option.code == uiState.selectedCountryCode,
@@ -291,9 +278,6 @@ fun HomeScreen(
                                                 haptics.perform(Cut33HapticEvent.PLAY_PAUSE)
                                                 onPlayQueue(uiState.atrilItems, idx)
                                             },
-                                            sharedTransitionScope = sharedTransitionScope,
-                                            animatedVisibilityScope = animatedVisibilityScope,
-                                            reducedMotion = reducedMotion,
                                             modifier = Modifier.padding(
                                                 horizontal = spacing.screenHorizontal,
                                                 vertical = 8.dp
@@ -308,8 +292,6 @@ fun HomeScreen(
                                             .fillMaxWidth()
                                             .padding(horizontal = spacing.screenHorizontal, vertical = 8.dp)
                                     ) {
-                                        LegalAttributionBanner()
-                                        Spacer(modifier = Modifier.height(10.dp))
                                         Text(
                                             text = stringResource(
                                                 id = if (uiState.selectedTab == HomeTab.TRACKS) {
@@ -326,7 +308,8 @@ fun HomeScreen(
 
                                 itemsIndexed(
                                     items = activeList,
-                                    key = { _, item -> "${uiState.selectedTab.name}_${item.id}" }
+                                    key = { _, item -> "${uiState.selectedTab.name}_${item.id}" },
+                                    contentType = { _, _ -> "playable_row" }
                                 ) { index, item ->
                                     PlayableItemRow(
                                         item = item,
@@ -335,10 +318,7 @@ fun HomeScreen(
                                         isFavorite = item.id in favoriteIds,
                                         onOpenDetail = { onOpenDetail(item) },
                                         onPlayNow = { onPlayQueue(activeList, index) },
-                                        onMoreClick = { onMoreActions(item) },
-                                        sharedTransitionScope = sharedTransitionScope,
-                                        animatedVisibilityScope = animatedVisibilityScope,
-                                        sharedArtworkKey = Cut33SharedKeys.listDetailArtwork(item.id)
+                                        onMoreClick = { onMoreActions(item) }
                                     )
                                 }
                             }
@@ -407,9 +387,6 @@ fun HomeScreen(
                                             haptics.perform(Cut33HapticEvent.PLAY_PAUSE)
                                             onPlayQueue(uiState.atrilItems, idx)
                                         },
-                                        sharedTransitionScope = sharedTransitionScope,
-                                        animatedVisibilityScope = animatedVisibilityScope,
-                                        reducedMotion = reducedMotion,
                                         modifier = Modifier.padding(
                                             horizontal = spacing.screenHorizontal,
                                             vertical = 8.dp
@@ -448,8 +425,6 @@ fun HomeScreen(
                                         .fillMaxWidth()
                                         .padding(horizontal = spacing.screenHorizontal, vertical = 8.dp)
                                 ) {
-                                    LegalAttributionBanner()
-                                    Spacer(modifier = Modifier.height(10.dp))
                                     Text(
                                         text = stringResource(
                                             id = if (uiState.selectedTab == HomeTab.TRACKS) {
@@ -466,7 +441,8 @@ fun HomeScreen(
 
                             itemsIndexed(
                                 items = activeList,
-                                key = { _, item -> "${uiState.selectedTab.name}_${item.id}" }
+                                key = { _, item -> "${uiState.selectedTab.name}_${item.id}" },
+                                contentType = { _, _ -> "playable_row" }
                             ) { index, item ->
                                 PlayableItemRow(
                                     item = item,
@@ -475,10 +451,7 @@ fun HomeScreen(
                                     isFavorite = item.id in favoriteIds,
                                     onOpenDetail = { onOpenDetail(item) },
                                     onPlayNow = { onPlayQueue(activeList, index) },
-                                    onMoreClick = { onMoreActions(item) },
-                                    sharedTransitionScope = sharedTransitionScope,
-                                    animatedVisibilityScope = animatedVisibilityScope,
-                                    sharedArtworkKey = Cut33SharedKeys.listDetailArtwork(item.id)
+                                    onMoreClick = { onMoreActions(item) }
                                 )
                             }
                         }
@@ -489,7 +462,6 @@ fun HomeScreen(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun EnTuAtrilGrid(
     items: List<PlayableItem>,
@@ -501,9 +473,6 @@ private fun EnTuAtrilGrid(
     isPlaying: Boolean,
     onOpenDetail: (PlayableItem) -> Unit,
     onPlayItem: (Int) -> Unit,
-    sharedTransitionScope: SharedTransitionScope?,
-    animatedVisibilityScope: AnimatedVisibilityScope?,
-    reducedMotion: Boolean,
     modifier: Modifier = Modifier
 ) {
     val colors = Cut33Theme.colors
@@ -530,7 +499,7 @@ private fun EnTuAtrilGrid(
                 Row(
                     modifier = Modifier
                         .clip(Cut33Theme.shapes.control)
-                        .background(if (isEditMode) colors.accentVermilion else colors.bgSurface1)
+                        .background(if (isEditMode) colors.inkPrimary else colors.bgSurface1)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -545,7 +514,7 @@ private fun EnTuAtrilGrid(
                     Icon(
                         painter = painterResource(id = Cut33Icons.PinStand),
                         contentDescription = null,
-                        tint = if (isEditMode) colors.inkOnAccent else colors.inkSecondary,
+                        tint = if (isEditMode) colors.bgCanvas else colors.inkSecondary,
                         modifier = Modifier.size(12.dp)
                     )
                     Text(
@@ -553,7 +522,7 @@ private fun EnTuAtrilGrid(
                             id = if (isEditMode) R.string.atril_edit_done else R.string.atril_edit_mode
                         ).uppercase(activeLocale),
                         style = Cut33Theme.typography.labelUI,
-                        color = if (isEditMode) colors.inkOnAccent else colors.inkSecondary
+                        color = if (isEditMode) colors.bgCanvas else colors.inkSecondary
                     )
                 }
             }
@@ -586,12 +555,7 @@ private fun EnTuAtrilGrid(
                             size = null,
                             contentDescription = item.title,
                             placeholderMemoryCacheKey = item.artworkUrl,
-                            modifier = Modifier.cut33SharedElement(
-                                key = Cut33SharedKeys.listDetailArtwork(item.id),
-                                sharedTransitionScope = sharedTransitionScope,
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                reducedMotion = reducedMotion
-                            )
+                            maxDecodePx = 420
                         )
 
                         Spacer(modifier = Modifier.height(6.dp))
@@ -743,29 +707,26 @@ private fun HouseSelectionEditorialBlock(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-        HorizontalDivider(thickness = 0.5.dp, color = colors.borderSubtle)
-        Spacer(modifier = Modifier.height(10.dp))
+        val leadNote = item.metadata.description
+            ?.replace(Regex("https?://\\S+"), "")
+            ?.replace(Regex("[ \\t]+\\n"), "\n")
+            ?.replace(Regex("\\n{3,}"), "\n\n")
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
 
-        val leadNote = item.metadata.description?.takeIf { it.isNotBlank() }
-            ?: stringResource(
-                id = if (item.isLive) R.string.room_curator_note_radio else R.string.room_curator_note_cut
+        if (leadNote != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(thickness = 0.5.dp, color = colors.borderSubtle)
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = leadNote,
+                style = Cut33Theme.typography.editorialBody,
+                color = colors.inkPrimary,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
             )
-        Text(
-            text = leadNote,
-            style = Cut33Theme.typography.editorialBody,
-            color = colors.inkPrimary,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = stringResource(id = R.string.room_curator_signature),
-            style = Cut33Theme.typography.editorialBody.copy(fontStyle = FontStyle.Italic),
-            color = colors.inkSecondary
-        )
+        }
 
         Spacer(modifier = Modifier.height(14.dp))
 
@@ -782,7 +743,7 @@ private fun HouseSelectionEditorialBlock(
             ) {
                 Icon(
                     painter = painterResource(
-                        id = if (isActive && isPlaying) Cut33Icons.Pause else Cut33Icons.Play
+                        id = if (isActive && isPlaying) Cut33Icons.PauseFilled else Cut33Icons.PlayFilled
                     ),
                     contentDescription = null,
                     modifier = Modifier.size(15.dp)

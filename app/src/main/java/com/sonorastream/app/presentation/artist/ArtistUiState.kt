@@ -1,7 +1,9 @@
 package com.sonorastream.app.presentation.artist
 
+import androidx.compose.runtime.Immutable
 import com.sonorastream.app.domain.model.ArtistDetail
 
+@Immutable
 data class ArtistUiState(
     val artistId: String = "",
     val isLoading: Boolean = true,

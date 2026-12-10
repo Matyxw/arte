@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -111,7 +113,8 @@ fun ErrorRetryView(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = spacing.xl, vertical = 48.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = spacing.xl, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -150,7 +153,7 @@ fun ErrorRetryView(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Cut33PrimaryButton(
+        Cut33StudioButton(
             onClick = onRetry,
             modifier = Modifier.testTag("error_retry_button")
         ) {

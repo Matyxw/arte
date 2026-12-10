@@ -70,9 +70,15 @@ fun PlayableItem.toMediaItem(): MediaItem {
         metadataBuilder.setArtworkUri(Uri.parse(artworkUrl))
     }
 
+    val parsedUri = Uri.parse(streamUrl)
     val builder = MediaItem.Builder()
         .setMediaId(id)
-        .setUri(Uri.parse(streamUrl))
+        .setUri(parsedUri)
+        .setRequestMetadata(
+            MediaItem.RequestMetadata.Builder()
+                .setMediaUri(parsedUri)
+                .build()
+        )
         .setMediaMetadata(metadataBuilder.build())
 
     // Solo cachear pistas on-demand en SimpleCache; jamás radios en vivo infinitas
@@ -101,7 +107,9 @@ fun MediaItem.toPlayableItemOrNull(): PlayableItem? {
     val subtitle = metadata.artist?.toString().orEmpty()
     val streamUrl = extras?.getString(MediaItemExtraKeys.STREAM_URL)
         ?.takeIf { it.isNotBlank() }
-        ?: localConfiguration?.uri?.toString().orEmpty()
+        ?: localConfiguration?.uri?.toString()?.takeIf { it.isNotBlank() }
+        ?: requestMetadata.mediaUri?.toString()?.takeIf { it.isNotBlank() }
+        .orEmpty()
 
     if (streamUrl.isBlank()) return null
 

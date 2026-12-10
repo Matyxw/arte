@@ -46,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.Player
 import com.sonorastream.app.R
 import com.sonorastream.app.domain.model.AudioPreferences
 import com.sonorastream.app.domain.model.EbuR128Mode
@@ -54,7 +55,9 @@ import com.sonorastream.app.domain.model.OfflineDownloadItem
 import com.sonorastream.app.domain.model.OfflineDownloadStatus
 import com.sonorastream.app.domain.model.PlayableItem
 import com.sonorastream.app.domain.model.StreamType
+import com.sonorastream.app.media.ControllerConnectionStatus
 import com.sonorastream.app.media.PendingQueueRequest
+import com.sonorastream.app.media.PlaybackEngineDiagnostics
 import com.sonorastream.app.media.SignalOutputRoute
 import com.sonorastream.app.media.SignalPathInfo
 import com.sonorastream.app.presentation.components.brand.Cut33Icons
@@ -407,7 +410,7 @@ fun AddToPlaylistBottomSheet(
                     )
                 )
 
-                Cut33PrimaryButton(
+                Cut33StudioButton(
                     enabled = newPlaylistName.isNotBlank(),
                     onClick = {
                         val trimmed = newPlaylistName.trim()
@@ -478,7 +481,7 @@ fun AddToPlaylistBottomSheet(
                             Icon(
                                 painter = painterResource(id = Cut33Icons.PlaylistAdd),
                                 contentDescription = null,
-                                tint = colors.accentVermilion,
+                                tint = colors.inkPrimary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -542,7 +545,8 @@ fun SignalPathBottomSheet(
     onSelectEbuR128Mode: (EbuR128Mode) -> Unit,
     onToggleUsbDirectMode: (Boolean) -> Unit,
     onToggleSeekprint: (Boolean) -> Unit,
-    castOutputControl: (@Composable () -> Unit)? = null
+    castOutputControl: (@Composable () -> Unit)? = null,
+    engineDiagnostics: PlaybackEngineDiagnostics = PlaybackEngineDiagnostics()
 ) {
     val colors = Cut33Theme.colors
     val spacing = Cut33Theme.spacing
@@ -784,8 +788,8 @@ fun SignalPathBottomSheet(
                     onCheckedChange = onToggleUsbDirectMode,
                     enabled = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = colors.inkOnAccent,
-                        checkedTrackColor = colors.accentVermilion,
+                        checkedThumbColor = colors.bgCanvas,
+                        checkedTrackColor = colors.inkPrimary,
                         uncheckedThumbColor = colors.inkSecondary,
                         uncheckedTrackColor = colors.bgSurface2,
                         uncheckedBorderColor = colors.borderStrong
@@ -813,13 +817,91 @@ fun SignalPathBottomSheet(
                     checked = preferences.seekprintEnabled,
                     onCheckedChange = onToggleSeekprint,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = colors.inkOnAccent,
-                        checkedTrackColor = colors.accentVermilion,
+                        checkedThumbColor = colors.bgCanvas,
+                        checkedTrackColor = colors.inkPrimary,
                         uncheckedThumbColor = colors.inkSecondary,
                         uncheckedTrackColor = colors.bgSurface2,
                         uncheckedBorderColor = colors.borderStrong
                     ),
                     modifier = Modifier.testTag("signal_seekprint_switch")
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            HorizontalDivider(thickness = 0.5.dp, color = colors.borderSubtle)
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("signal_engine_diagnostics")
+            ) {
+                Text(
+                    text = stringResource(id = R.string.signal_diag_title).uppercase(activeLocale),
+                    style = Cut33Theme.typography.labelUI,
+                    color = colors.inkMuted
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                val controllerLabel = when (engineDiagnostics.controllerStatus) {
+                    ControllerConnectionStatus.CONNECTED -> "CONNECTED"
+                    ControllerConnectionStatus.CONNECTING -> "CONNECTING"
+                    ControllerConnectionStatus.FAILED -> {
+                        val reason = engineDiagnostics.controllerFailureReason?.takeIf { it.isNotBlank() }
+                        if (reason != null) "ERROR ($reason)" else "ERROR"
+                    }
+                }
+                val exoStateLabel = when (engineDiagnostics.exoPlaybackState) {
+                    Player.STATE_IDLE -> "IDLE"
+                    Player.STATE_BUFFERING -> "BUFFERING"
+                    Player.STATE_READY -> "READY"
+                    Player.STATE_ENDED -> "ENDED"
+                    else -> engineDiagnostics.exoPlaybackState.toString()
+                }
+                val commandsOk = engineDiagnostics.commandsSummary == "PLAY/PREP/SET OK"
+                val commandsMissing = engineDiagnostics.commandsSummary.startsWith("MISSING")
+                val hasEngineError = engineDiagnostics.lastErrorDetail != "—" &&
+                    engineDiagnostics.lastErrorDetail.isNotBlank()
+
+                SignalSpecRow(
+                    label = stringResource(id = R.string.signal_diag_controller),
+                    value = controllerLabel,
+                    highlightColor = when (engineDiagnostics.controllerStatus) {
+                        ControllerConnectionStatus.CONNECTED -> colors.semanticHuman
+                        ControllerConnectionStatus.CONNECTING -> colors.accentBrass
+                        ControllerConnectionStatus.FAILED -> colors.semanticDanger
+                    }
+                )
+                SignalSpecRow(
+                    label = stringResource(id = R.string.signal_diag_commands),
+                    value = engineDiagnostics.commandsSummary,
+                    highlightColor = when {
+                        commandsOk -> colors.semanticHuman
+                        commandsMissing -> colors.semanticDanger
+                        else -> colors.accentBrass
+                    }
+                )
+                SignalSpecRow(
+                    label = stringResource(id = R.string.signal_diag_exo_state),
+                    value = "$exoStateLabel (items = ${engineDiagnostics.exoMediaItemCount})",
+                    highlightColor = when (engineDiagnostics.exoPlaybackState) {
+                        Player.STATE_READY -> colors.semanticHuman
+                        Player.STATE_BUFFERING -> colors.accentBrass
+                        else -> colors.inkPrimary
+                    }
+                )
+                SignalSpecRow(
+                    label = stringResource(id = R.string.signal_diag_play_ready),
+                    value = "${engineDiagnostics.playWhenReady} / ${engineDiagnostics.isPlaying}"
+                )
+                SignalSpecRow(
+                    label = stringResource(id = R.string.signal_diag_stream_host),
+                    value = engineDiagnostics.resolvedStreamHost
+                )
+                SignalSpecRow(
+                    label = stringResource(id = R.string.signal_diag_last_error),
+                    value = engineDiagnostics.lastErrorDetail,
+                    highlightColor = if (hasEngineError) colors.semanticDanger else colors.inkPrimary
                 )
             }
         }
@@ -907,7 +989,7 @@ fun PendingQueueConfirmationSheet(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            Cut33PrimaryButton(
+            Cut33StudioButton(
                 onClick = onReplaceQueue,
                 modifier = Modifier
                     .fillMaxWidth()

@@ -1,5 +1,6 @@
 package com.sonorastream.app.presentation.search
 
+import androidx.compose.runtime.Immutable
 import com.sonorastream.app.domain.model.ArtistProfile
 import com.sonorastream.app.domain.model.PlayableItem
 
@@ -13,6 +14,7 @@ enum class SearchFilter {
 /**
  * Estado inmutable del Catálogo y Buscador Humano.
  */
+@Immutable
 data class SearchUiState(
     val query: String = "",
     val selectedFilter: SearchFilter = SearchFilter.ALL,

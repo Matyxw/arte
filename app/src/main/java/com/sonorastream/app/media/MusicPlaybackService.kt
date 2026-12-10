@@ -2,29 +2,45 @@ package com.sonorastream.app.media
 
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
+import android.content.ContentProvider
+import android.content.ContentResolver
+import android.content.ContentValues
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.pm.ProviderInfo
+import android.content.res.AssetFileDescriptor
+import android.database.Cursor
+import android.database.MatrixCursor
 import android.media.AudioManager
 import android.media.AudioRecordingConfiguration
+import android.media.MediaRecorder
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.car.app.connection.CarConnection
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Observer
-import androidx.media3.cast.CastPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.CacheWriter
+import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.preload.DefaultPreloadManager
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.LibraryResult
@@ -37,6 +53,7 @@ import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.sonorastream.app.BuildConfig
 import com.sonorastream.app.R
 import com.sonorastream.app.data.local.dao.AtrilDao
 import com.sonorastream.app.data.local.dao.DiaryDao
@@ -44,8 +61,8 @@ import com.sonorastream.app.data.local.dao.FavoriteDao
 import com.sonorastream.app.data.local.dao.OfflineDownloadDao
 import com.sonorastream.app.data.local.dao.PlaylistDao
 import com.sonorastream.app.data.mapper.toDomain
-import com.sonorastream.app.di.Cut33TargetPreloadStatusControl
 import com.sonorastream.app.di.IoDispatcher
+import com.sonorastream.app.di.MediaHttpClient
 import com.sonorastream.app.di.isVodPreloadable
 import com.sonorastream.app.domain.common.AppResult
 import com.sonorastream.app.domain.model.PlayableItem
@@ -58,11 +75,14 @@ import com.sonorastream.app.presentation.i18n.cut33LocalizedContext
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
@@ -71,7 +91,7 @@ import javax.inject.Inject
  * - Compatible con teléfono, Android Auto (árbol de 4 pestañas Room, búsqueda por voz VC-1,
  *   salvaguardas DD-1/DD-2, botón Guardar en Estante de 1 toque) y Google Cast (CastPlayer).
  * - Cablea R.drawable.ic_stat_cut33 como ícono pequeño oficial de la notificación.
- * - Orquesta DefaultPreloadManager exclusivamente para pistas VOD (nunca radios en vivo).
+ * - Precarga ligera y diferida (384 KiB) del siguiente corte VOD sin competir con el corte activo.
  */
 @AndroidEntryPoint
 class MusicPlaybackService : MediaLibraryService() {
@@ -81,11 +101,11 @@ class MusicPlaybackService : MediaLibraryService() {
 
     @Inject
     @OptIn(UnstableApi::class)
-    lateinit var preloadManager: DefaultPreloadManager
+    lateinit var simpleCache: SimpleCache
 
     @Inject
-    @OptIn(UnstableApi::class)
-    lateinit var preloadStatusControl: Cut33TargetPreloadStatusControl
+    @MediaHttpClient
+    lateinit var mediaOkHttpClient: OkHttpClient
 
     @Inject
     lateinit var usbDirectAudioManager: UsbDirectAudioManager
@@ -112,12 +132,16 @@ class MusicPlaybackService : MediaLibraryService() {
     @IoDispatcher
     lateinit var ioDispatcher: CoroutineDispatcher
 
+    @Inject
+    lateinit var activeMediaRegistry: ActiveMediaRegistry
+
+    private val DispatchersMainImmediate = kotlinx.coroutines.Dispatchers.Main.immediate
     private val serviceScope by lazy { CoroutineScope(SupervisorJob() + DispatchersMainImmediate) }
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var activePlayer: Player? = null
     private var mediaLibrarySession: MediaLibrarySession? = null
-    private var lastSyncedQueueKeys: List<String> = emptyList()
+    private var nextVodPrefetchJob: Job? = null
     private val autoSearchCache = ConcurrentHashMap<String, List<PlayableItem>>()
 
     @Volatile
@@ -131,34 +155,42 @@ class MusicPlaybackService : MediaLibraryService() {
     }
     private var localeChangedReceiver: BroadcastReceiver? = null
 
-    private val DispatchersMainImmediate = kotlinx.coroutines.Dispatchers.Main.immediate
-
-    private val preloadSyncListener = object : Player.Listener {
-        @OptIn(UnstableApi::class)
-        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-            syncPreloadQueue()
+    private val servicePlayerListener = object : Player.Listener {
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            cancelNextVodPrefetch()
+            refreshShelfCommandButton(mediaItem?.mediaId)
         }
 
-        @OptIn(UnstableApi::class)
-        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            updatePreloadCurrentIndex()
-            refreshShelfCommandButton(mediaItem?.mediaId)
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_READY && exoPlayer.isPlaying) {
+                scheduleNextVodPrefetch()
+            } else if (playbackState != Player.STATE_READY) {
+                cancelNextVodPrefetch()
+            }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            if (!isPlaying) {
+            if (isPlaying && exoPlayer.playbackState == Player.STATE_READY) {
+                scheduleNextVodPrefetch()
+            } else if (!isPlaying) {
+                cancelNextVodPrefetch()
                 usbDirectAudioManager.releasePreferredAttributes()
             }
         }
-    }
 
-    private val activePlayerShelfListener = object : Player.Listener {
-        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            refreshShelfCommandButton(mediaItem?.mediaId)
+        override fun onPlayerError(error: PlaybackException) {
+            cancelNextVodPrefetch()
+            val item = exoPlayer.currentMediaItem
+            Log.e(
+                AUDIO_LOG_TAG,
+                "ExoPlayer error=${error.errorCodeName} mediaId=${item?.mediaId} uri=${item?.localConfiguration?.uri}",
+                error
+            )
         }
     }
 
-    private val librarySessionCallback = object : MediaLibrarySession.Callback {
+    @androidx.annotation.VisibleForTesting
+    internal val librarySessionCallback = object : MediaLibrarySession.Callback {
 
         @OptIn(UnstableApi::class)
         override fun onConnect(
@@ -166,13 +198,11 @@ class MusicPlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo
         ): MediaSession.ConnectionResult {
             val baseResult = super.onConnect(session, controller)
-            val sessionCommands = baseResult.availableSessionCommands.buildUpon()
-                .add(SessionCommand(COMMAND_TOGGLE_SHELF, Bundle.EMPTY))
-                .build()
-            return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
-                .setAvailableSessionCommands(sessionCommands)
-                .setAvailablePlayerCommands(baseResult.availablePlayerCommands)
-                .build()
+            return buildAcceptedConnectionResult(
+                session = session,
+                controller = controller,
+                baseResult = baseResult
+            )
         }
 
         override fun onCustomCommand(
@@ -183,6 +213,7 @@ class MusicPlaybackService : MediaLibraryService() {
         ): ListenableFuture<SessionResult> {
             if (customCommand.customAction == COMMAND_TOGGLE_SHELF) {
                 val currentItem = activePlayer?.currentMediaItem?.toPlayableItemOrNull()
+                    ?: activeMediaRegistry.get(activePlayer?.currentMediaItem?.mediaId)
                     ?: return Futures.immediateFuture(
                         SessionResult(SessionError.ERROR_INVALID_STATE)
                     )
@@ -203,7 +234,11 @@ class MusicPlaybackService : MediaLibraryService() {
             mediaItems: MutableList<MediaItem>
         ): ListenableFuture<MutableList<MediaItem>> {
             return serviceScope.future {
-                resolvePlayableMediaItems(mediaItems).toMutableList()
+                val resolved = resolvePlayableMediaItems(mediaItems)
+                if (resolved.isEmpty()) {
+                    throw IllegalArgumentException("No resolvable media items in onAddMediaItems")
+                }
+                resolved.toMutableList()
             }
         }
 
@@ -216,8 +251,11 @@ class MusicPlaybackService : MediaLibraryService() {
             startPositionMs: Long
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             return serviceScope.future {
-                val resolved = resolvePlayableMediaItems(mediaItems)
-                MediaSession.MediaItemsWithStartPosition(resolved, startIndex, startPositionMs)
+                resolveMediaItemsWithStartPosition(
+                    mediaItems = mediaItems,
+                    startIndex = startIndex,
+                    startPositionMs = startPositionMs
+                )
             }
         }
 
@@ -336,6 +374,7 @@ class MusicPlaybackService : MediaLibraryService() {
             }
         }
 
+        @OptIn(UnstableApi::class)
         override fun onSearch(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
@@ -361,6 +400,7 @@ class MusicPlaybackService : MediaLibraryService() {
             }
         }
 
+        @OptIn(UnstableApi::class)
         override fun onGetSearchResult(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
@@ -393,21 +433,13 @@ class MusicPlaybackService : MediaLibraryService() {
             }
         setMediaNotificationProvider(notificationProvider)
 
-        exoPlayer.addListener(preloadSyncListener)
+        exoPlayer.addListener(servicePlayerListener)
+        // Inicializar siempre MediaLibrarySession directo sobre ExoPlayer local;
+        // CastContext/MediaRouter no se cargan en el hilo principal durante Service.onCreate().
+        activePlayer = exoPlayer
 
-        val playerForSession: Player = runCatching {
-            CastPlayer.Builder(this)
-                .setLocalPlayer(exoPlayer)
-                .build()
-        }.getOrElse {
-            exoPlayer
-        }
-        activePlayer = playerForSession
-        if (playerForSession !== exoPlayer) {
-            playerForSession.addListener(activePlayerShelfListener)
-        }
-
-        val sessionBuilder = MediaLibrarySession.Builder(this, playerForSession, librarySessionCallback)
+        val sessionContext = resolveCarSafeSessionContext(this)
+        val sessionBuilder = MediaLibrarySession.Builder(sessionContext, exoPlayer, librarySessionCallback)
             .setCustomLayout(listOf(buildShelfCommandButton(isSaved = false)))
 
         createSessionActivityPendingIntent()?.let { pendingIntent ->
@@ -448,13 +480,9 @@ class MusicPlaybackService : MediaLibraryService() {
         }
         recordingCallback = null
 
-        exoPlayer.removeListener(preloadSyncListener)
-        val sessionPlayer = activePlayer
-        if (sessionPlayer != null && sessionPlayer !== exoPlayer) {
-            sessionPlayer.removeListener(activePlayerShelfListener)
-        }
+        cancelNextVodPrefetch()
+        exoPlayer.removeListener(servicePlayerListener)
         usbDirectAudioManager.releasePreferredAttributes()
-        preloadManager.release()
         mediaLibrarySession?.run {
             player.release()
             release()
@@ -495,19 +523,7 @@ class MusicPlaybackService : MediaLibraryService() {
     }
 
     private fun observeCarProjectionAndMicrophone() {
-        val hasCarConnectionProvider = runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.resolveContentProvider(
-                    CAR_CONNECTION_AUTHORITY,
-                    PackageManager.ComponentInfoFlags.of(0L)
-                ) != null
-            } else {
-                @Suppress("DEPRECATION")
-                packageManager.resolveContentProvider(CAR_CONNECTION_AUTHORITY, 0) != null
-            }
-        }.getOrDefault(false)
-
-        if (hasCarConnectionProvider) {
+        if (hasCarConnectionProvider(this)) {
             runCatching {
                 CarConnection(this).type.also { liveData ->
                     carConnectionLiveData = liveData
@@ -521,7 +537,19 @@ class MusicPlaybackService : MediaLibraryService() {
         if (manager != null) {
             val callback = object : AudioManager.AudioRecordingCallback() {
                 override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) {
-                    if (configs.isNotEmpty()) {
+                    val hasActiveExternalMic = configs.any { cfg ->
+                        val notSilenced = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            !cfg.isClientSilenced
+                        } else {
+                            true
+                        }
+                        val source = cfg.clientAudioSource
+                        val isRelevantMicSource = source == MediaRecorder.AudioSource.MIC ||
+                            source == MediaRecorder.AudioSource.VOICE_RECOGNITION ||
+                            source == MediaRecorder.AudioSource.VOICE_COMMUNICATION
+                        notSilenced && isRelevantMicSource
+                    }
+                    if (hasActiveExternalMic) {
                         mainHandler.post {
                             val player = activePlayer ?: return@post
                             if (player.isPlaying) {
@@ -672,16 +700,138 @@ class MusicPlaybackService : MediaLibraryService() {
         return resolved?.toMediaItem()
     }
 
-    private suspend fun resolvePlayableMediaItems(requested: List<MediaItem>): List<MediaItem> {
+    @OptIn(UnstableApi::class)
+    internal fun buildAcceptedSessionCommands(
+        controller: MediaSession.ControllerInfo,
+        baseResult: MediaSession.ConnectionResult? = null
+    ): androidx.media3.session.SessionCommands {
+        val ownPackage = runCatching { packageName }.getOrNull()
+        val isSameAppOrTrusted = (ownPackage != null && controller.packageName == ownPackage) ||
+            controller.isTrusted
+        val builder = if (isSameAppOrTrusted || baseResult == null) {
+            MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+        } else {
+            baseResult.availableSessionCommands.buildUpon()
+        }
+        return builder
+            .add(SessionCommand(COMMAND_TOGGLE_SHELF, Bundle.EMPTY))
+            .build()
+    }
+
+    @OptIn(UnstableApi::class)
+    internal fun buildAcceptedPlayerCommands(): Player.Commands {
+        return MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
+            .addAll(
+                Player.COMMAND_PLAY_PAUSE,
+                Player.COMMAND_PREPARE,
+                Player.COMMAND_STOP,
+                Player.COMMAND_SEEK_TO_DEFAULT_POSITION,
+                Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+                Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+                Player.COMMAND_SEEK_TO_PREVIOUS,
+                Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                Player.COMMAND_SEEK_TO_NEXT,
+                Player.COMMAND_SEEK_TO_MEDIA_ITEM,
+                Player.COMMAND_SEEK_BACK,
+                Player.COMMAND_SEEK_FORWARD,
+                Player.COMMAND_SET_SHUFFLE_MODE,
+                Player.COMMAND_SET_REPEAT_MODE,
+                Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
+                Player.COMMAND_GET_TIMELINE,
+                Player.COMMAND_GET_METADATA,
+                Player.COMMAND_SET_PLAYLIST_METADATA,
+                Player.COMMAND_SET_MEDIA_ITEM,
+                Player.COMMAND_CHANGE_MEDIA_ITEMS,
+                Player.COMMAND_GET_AUDIO_ATTRIBUTES,
+                Player.COMMAND_GET_VOLUME,
+                Player.COMMAND_GET_DEVICE_VOLUME,
+                Player.COMMAND_GET_TRACKS
+            )
+            .build()
+    }
+
+    @OptIn(UnstableApi::class)
+    internal fun buildAcceptedConnectionResult(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        baseResult: MediaSession.ConnectionResult? = null
+    ): MediaSession.ConnectionResult {
+        return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+            .setAvailableSessionCommands(buildAcceptedSessionCommands(controller, baseResult))
+            .setAvailablePlayerCommands(buildAcceptedPlayerCommands())
+            .build()
+    }
+
+    @OptIn(UnstableApi::class)
+    internal suspend fun resolveMediaItemsWithStartPosition(
+        mediaItems: List<MediaItem>,
+        startIndex: Int,
+        startPositionMs: Long
+    ): MediaSession.MediaItemsWithStartPosition {
+        val resolved = resolvePlayableMediaItems(mediaItems)
+        if (resolved.isEmpty()) {
+            Log.e(AUDIO_LOG_TAG, "onSetMediaItems failed: 0/${mediaItems.size} items resolved")
+            throw IllegalArgumentException("No resolvable media items in onSetMediaItems")
+        }
+        val safeStartIndex = if (startIndex == androidx.media3.common.C.INDEX_UNSET) {
+            0
+        } else {
+            startIndex.coerceIn(0, resolved.lastIndex)
+        }
+        return MediaSession.MediaItemsWithStartPosition(resolved, safeStartIndex, startPositionMs)
+    }
+
+    internal suspend fun resolvePlayableMediaItems(requested: List<MediaItem>): List<MediaItem> {
         return kotlinx.coroutines.withContext(ioDispatcher) {
             requested.mapNotNull { item ->
-                if (item.localConfiguration?.uri != null && item.toPlayableItemOrNull() != null) {
-                    item
-                } else {
-                    findPlayableById(item.mediaId)?.toMediaItem() ?: item.takeIf { it.localConfiguration?.uri != null }
+                resolvePlayableMediaItem(item)
+            }
+        }
+    }
+
+    internal suspend fun resolvePlayableMediaItem(item: MediaItem): MediaItem? {
+        // 1. ActiveMediaRegistry en memoria del mismo proceso (inmune al stripping de Binder IPC)
+        if (::activeMediaRegistry.isInitialized) {
+            activeMediaRegistry.get(item.mediaId)?.let { registered ->
+                val rebuilt = registered.toMediaItem()
+                val uri = rebuilt.localConfiguration?.uri
+                if (uri != null && uri != Uri.EMPTY) {
+                    return rebuilt
                 }
             }
         }
+
+        // 2. Reconstrucción desde mediaMetadata.extras o requestMetadata.mediaUri
+        item.toPlayableItemOrNull()?.let { domain ->
+            val rebuilt = domain.toMediaItem()
+            val uri = rebuilt.localConfiguration?.uri
+            if (uri != null && uri != Uri.EMPTY) {
+                return rebuilt
+            }
+        }
+
+        // 3. Búsqueda en Room / caché de voz (Android Auto, Widget, Reanudación tras proceso muerto)
+        findPlayableById(item.mediaId)?.let { stored ->
+            val rebuilt = stored.toMediaItem()
+            val uri = rebuilt.localConfiguration?.uri
+            if (uri != null && uri != Uri.EMPTY) {
+                return rebuilt
+            }
+        }
+
+        // 4. Fallback directo a requestMetadata.mediaUri o localConfiguration existente
+        item.requestMetadata.mediaUri?.takeIf { it != Uri.EMPTY }?.let { uri ->
+            return item.buildUpon()
+                .setUri(uri)
+                .build()
+        }
+
+        return item.takeIf { it.localConfiguration?.uri != null && it.localConfiguration?.uri != Uri.EMPTY }
+            .also { resolved ->
+                if (resolved == null) {
+                    Log.w(AUDIO_LOG_TAG, "Unable to resolve stream URI for mediaId=${item.mediaId}")
+                }
+            }
     }
 
     private suspend fun findPlayableById(id: String): PlayableItem? {
@@ -804,36 +954,43 @@ class MusicPlaybackService : MediaLibraryService() {
     }
 
     @OptIn(UnstableApi::class)
-    private fun syncPreloadQueue() {
-        val vodItems = mutableListOf<Pair<Int, MediaItem>>()
-        for (i in 0 until exoPlayer.mediaItemCount) {
-            val item = exoPlayer.getMediaItemAt(i)
-            if (item.isVodPreloadable()) {
-                vodItems += i to item
+    private fun scheduleNextVodPrefetch() {
+        cancelNextVodPrefetch()
+        val nextIndex = exoPlayer.nextMediaItemIndex
+        if (nextIndex == androidx.media3.common.C.INDEX_UNSET) return
+        val nextItem = exoPlayer.getMediaItemAt(nextIndex)
+        if (!nextItem.isVodPreloadable()) return
+        val uri = nextItem.localConfiguration?.uri ?: return
+        val scheme = uri.scheme?.lowercase(java.util.Locale.ROOT)
+        if (scheme != "http" && scheme != "https") return
+        val cacheKey = nextItem.localConfiguration?.customCacheKey ?: return
+
+        nextVodPrefetchJob = serviceScope.launch {
+            delay(NEXT_VOD_PREFETCH_DELAY_MS)
+            if (!exoPlayer.isPlaying) return@launch
+            kotlinx.coroutines.withContext(ioDispatcher) {
+                runCatching {
+                    val upstreamFactory = OkHttpDataSource.Factory(mediaOkHttpClient)
+                        .setUserAgent("Cut33/${BuildConfig.VERSION_NAME} (Android; Media3)")
+                    val cacheDataSource = CacheDataSource.Factory()
+                        .setCache(simpleCache)
+                        .setUpstreamDataSourceFactory(upstreamFactory)
+                        .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+                        .createDataSource()
+                    val dataSpec = DataSpec.Builder()
+                        .setUri(uri)
+                        .setKey(cacheKey)
+                        .setLength(NEXT_VOD_PREFETCH_BYTES)
+                        .build()
+                    CacheWriter(cacheDataSource, dataSpec, null, null).cache()
+                }
             }
-        }
-
-        val currentKeys = vodItems.map { "${it.first}:${it.second.mediaId}" }
-        if (currentKeys == lastSyncedQueueKeys) {
-            updatePreloadCurrentIndex()
-            return
-        }
-
-        lastSyncedQueueKeys = currentKeys
-        preloadManager.reset()
-        if (vodItems.isNotEmpty()) {
-            val items = vodItems.map { it.second }
-            val ranks = vodItems.map { it.first }
-            preloadManager.addMediaItems(items, ranks)
-            updatePreloadCurrentIndex()
         }
     }
 
-    @OptIn(UnstableApi::class)
-    private fun updatePreloadCurrentIndex() {
-        val index = exoPlayer.currentMediaItemIndex
-        preloadStatusControl.currentPlayingIndex = index
-        preloadManager.setCurrentPlayingIndex(index)
+    private fun cancelNextVodPrefetch() {
+        nextVodPrefetchJob?.cancel()
+        nextVodPrefetchJob = null
     }
 
     private fun createSessionActivityPendingIntent(): PendingIntent? {
@@ -850,6 +1007,9 @@ class MusicPlaybackService : MediaLibraryService() {
     }
 
     companion object {
+        private const val AUDIO_LOG_TAG = "Cut33Audio"
+        private const val NEXT_VOD_PREFETCH_DELAY_MS = 2_500L
+        private const val NEXT_VOD_PREFETCH_BYTES = 384L * 1024L
         private const val SESSION_ACTIVITY_REQUEST_CODE = 1001
         private const val ROOT_ID = "cut33_root"
         private const val TAB_ROOM_ID = "tab_room"
@@ -860,6 +1020,157 @@ class MusicPlaybackService : MediaLibraryService() {
         private const val COMMAND_TOGGLE_SHELF = "cut33.TOGGLE_SHELF"
         private const val CONTENT_STYLE_SUPPORTED_KEY = "android.media.browse.CONTENT_STYLE_SUPPORTED"
         private const val EXTRA_MEDIA_PLAYLIST_KEY = "android.intent.extra.playlist"
-        private const val CAR_CONNECTION_AUTHORITY = "androidx.car.app.connection"
+        internal const val CAR_CONNECTION_AUTHORITY = "androidx.car.app.connection"
+
+        internal fun hasCarConnectionProvider(context: Context): Boolean {
+            return runCatching {
+                @Suppress("DEPRECATION")
+                context.packageManager.resolveContentProvider(CAR_CONNECTION_AUTHORITY, 0) != null
+            }.getOrDefault(false)
+        }
+
+        /**
+         * Media3 1.11.1 (`MediaSessionLegacyStub` -> `AndroidAutoConnectionStateObserver`) consulta
+         * `content://androidx.car.app.connection` en API 33+ incluso si Android Auto no existe en el sistema,
+         * generando `E/ActivityThread: Failed to find provider info for androidx.car.app.connection`.
+         * Cuando el proveedor no está instalado, entregamos a `MediaLibrarySession` un `ContentResolver` seguro
+         * que responde localmente `CONNECTION_TYPE_NOT_CONNECTED` para esa autoridad y delega todo lo demás.
+         */
+        internal fun resolveCarSafeSessionContext(baseContext: Context): Context {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return baseContext
+            if (hasCarConnectionProvider(baseContext)) return baseContext
+
+            return runCatching {
+                val appCtx = baseContext.applicationContext ?: baseContext
+                val guardProvider = CarConnectionGuardProvider(appCtx.contentResolver).apply {
+                    attachInfo(
+                        appCtx,
+                        ProviderInfo().apply {
+                            authority = CAR_CONNECTION_AUTHORITY
+                            packageName = appCtx.packageName
+                            exported = false
+                        }
+                    )
+                }
+                val safeResolver = ContentResolver.wrap(guardProvider)
+                object : ContextWrapper(appCtx) {
+                    override fun getApplicationContext(): Context = this
+                    override fun getContentResolver(): ContentResolver = safeResolver
+                }
+            }.getOrElse { error ->
+                Log.w(AUDIO_LOG_TAG, "Falling back from car-safe ContentResolver", error)
+                baseContext
+            }
+        }
+    }
+
+    internal class CarConnectionGuardProvider(
+        private val realResolver: ContentResolver
+    ) : ContentProvider() {
+        override fun onCreate(): Boolean = true
+
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?
+        ): Cursor? {
+            if (uri.authority == CAR_CONNECTION_AUTHORITY) {
+                return notConnectedCarCursor()
+            }
+            return realResolver.query(uri, projection, selection, selectionArgs, sortOrder)
+        }
+
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            queryArgs: Bundle?,
+            cancellationSignal: CancellationSignal?
+        ): Cursor? {
+            if (uri.authority == CAR_CONNECTION_AUTHORITY) {
+                return notConnectedCarCursor()
+            }
+            return realResolver.query(uri, projection, queryArgs, cancellationSignal)
+        }
+
+        override fun call(
+            authority: String,
+            method: String,
+            arg: String?,
+            extras: Bundle?
+        ): Bundle? {
+            if (authority == CAR_CONNECTION_AUTHORITY) return null
+            val targetUri = Uri.Builder()
+                .scheme(ContentResolver.SCHEME_CONTENT)
+                .authority(authority)
+                .build()
+            return realResolver.call(targetUri, method, arg, extras)
+        }
+
+        override fun call(method: String, arg: String?, extras: Bundle?): Bundle? = null
+
+        override fun getType(uri: Uri): String? {
+            return if (uri.authority == CAR_CONNECTION_AUTHORITY) {
+                "vnd.android.cursor.item/car_connection"
+            } else {
+                realResolver.getType(uri)
+            }
+        }
+
+        override fun insert(uri: Uri, values: ContentValues?): Uri? {
+            return if (uri.authority == CAR_CONNECTION_AUTHORITY) {
+                null
+            } else {
+                realResolver.insert(uri, values)
+            }
+        }
+
+        override fun delete(
+            uri: Uri,
+            selection: String?,
+            selectionArgs: Array<out String>?
+        ): Int {
+            return if (uri.authority == CAR_CONNECTION_AUTHORITY) {
+                0
+            } else {
+                realResolver.delete(uri, selection, selectionArgs)
+            }
+        }
+
+        override fun update(
+            uri: Uri,
+            values: ContentValues?,
+            selection: String?,
+            selectionArgs: Array<out String>?
+        ): Int {
+            return if (uri.authority == CAR_CONNECTION_AUTHORITY) {
+                0
+            } else {
+                realResolver.update(uri, values, selection, selectionArgs)
+            }
+        }
+
+        override fun openAssetFile(uri: Uri, mode: String): AssetFileDescriptor? {
+            return if (uri.authority == CAR_CONNECTION_AUTHORITY) {
+                null
+            } else {
+                realResolver.openAssetFileDescriptor(uri, mode)
+            }
+        }
+
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
+            return if (uri.authority == CAR_CONNECTION_AUTHORITY) {
+                null
+            } else {
+                realResolver.openFileDescriptor(uri, mode)
+            }
+        }
+
+        private fun notConnectedCarCursor(): MatrixCursor {
+            return MatrixCursor(arrayOf("CarConnectionState"), 1).apply {
+                addRow(arrayOf(CarConnection.CONNECTION_TYPE_NOT_CONNECTED))
+            }
+        }
     }
 }

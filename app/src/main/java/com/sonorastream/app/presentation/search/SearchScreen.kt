@@ -1,8 +1,5 @@
 package com.sonorastream.app.presentation.search
 
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -64,10 +61,8 @@ import com.sonorastream.app.domain.model.StreamType
 import com.sonorastream.app.presentation.components.Cut33Artwork
 import com.sonorastream.app.presentation.components.Cut33FilterChip
 import com.sonorastream.app.presentation.components.Cut33IconButton
-import com.sonorastream.app.presentation.components.Cut33SharedKeys
 import com.sonorastream.app.presentation.components.EmptyStateView
 import com.sonorastream.app.presentation.components.ErrorRetryView
-import com.sonorastream.app.presentation.components.LegalAttributionBanner
 import com.sonorastream.app.presentation.components.LoadingListPlaceholder
 import com.sonorastream.app.presentation.components.PlayableItemRow
 import com.sonorastream.app.presentation.components.brand.Cut33Icons
@@ -116,7 +111,7 @@ private val radioCountryDoors = listOf(
  * - Resultados agrupados por Cortes, Artistas (acceso a ArtistScreen) y Emisoras en Vivo.
  * - Puertas de entrada sobrias en bg.surface-1 (Escenas, Países RadioBrowser y Búsquedas recientes).
  */
-@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SearchScreen(
     currentPlayingId: String?,
@@ -128,8 +123,6 @@ fun SearchScreen(
     onMoreActions: (PlayableItem) -> Unit,
     contentBottomPadding: Dp,
     listState: LazyListState = rememberLazyListState(),
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null,
     viewModel: SearchViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -497,14 +490,6 @@ fun SearchScreen(
                     contentPadding = PaddingValues(bottom = contentBottomPadding),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    item(key = "search_legal_banner") {
-                        LegalAttributionBanner(
-                            modifier = Modifier.padding(
-                                horizontal = spacing.screenHorizontal,
-                                vertical = 6.dp
-                            )
-                        )
-                    }
 
                     if (showArtists && uiState.artists.isNotEmpty()) {
                         item(key = "header_artists") {
@@ -522,7 +507,8 @@ fun SearchScreen(
                         }
                         items(
                             items = uiState.artists,
-                            key = { artist -> "artist_${artist.id}" }
+                            key = { artist -> "artist_${artist.id}" },
+                            contentType = { "artist_row" }
                         ) { artist ->
                             CatalogArtistRow(
                                 artist = artist,
@@ -547,7 +533,8 @@ fun SearchScreen(
                         }
                         itemsIndexed(
                             items = uiState.tracks,
-                            key = { _, item -> "track_${item.id}" }
+                            key = { _, item -> "track_${item.id}" },
+                            contentType = { _, _ -> "playable_row" }
                         ) { index, item ->
                             PlayableItemRow(
                                 item = item,
@@ -556,10 +543,7 @@ fun SearchScreen(
                                 isFavorite = item.id in favoriteIds,
                                 onOpenDetail = { onOpenDetail(item) },
                                 onPlayNow = { onPlayQueue(uiState.tracks, index) },
-                                onMoreClick = { onMoreActions(item) },
-                                sharedTransitionScope = sharedTransitionScope,
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                sharedArtworkKey = Cut33SharedKeys.listDetailArtwork(item.id)
+                                onMoreClick = { onMoreActions(item) }
                             )
                         }
                     }
@@ -580,7 +564,8 @@ fun SearchScreen(
                         }
                         itemsIndexed(
                             items = uiState.radios,
-                            key = { _, item -> "radio_${item.id}" }
+                            key = { _, item -> "radio_${item.id}" },
+                            contentType = { _, _ -> "playable_row" }
                         ) { index, item ->
                             PlayableItemRow(
                                 item = item,
@@ -589,10 +574,7 @@ fun SearchScreen(
                                 isFavorite = item.id in favoriteIds,
                                 onOpenDetail = { onOpenDetail(item) },
                                 onPlayNow = { onPlayQueue(uiState.radios, index) },
-                                onMoreClick = { onMoreActions(item) },
-                                sharedTransitionScope = sharedTransitionScope,
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                sharedArtworkKey = Cut33SharedKeys.listDetailArtwork(item.id)
+                                onMoreClick = { onMoreActions(item) }
                             )
                         }
                     }

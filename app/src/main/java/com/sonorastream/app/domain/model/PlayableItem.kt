@@ -1,9 +1,12 @@
 package com.sonorastream.app.domain.model
 
+import androidx.compose.runtime.Immutable
+
 /**
  * Metadatos reales enriquecidos provenientes de Audius API v1 o Radio Browser API.
  * Todos los campos son opcionales y reflejan exclusivamente datos devueltos por la fuente.
  */
+@Immutable
 data class PlayableItemMetadata(
     val artistId: String? = null,
     val artistHandle: String? = null,
@@ -23,6 +26,7 @@ data class PlayableItemMetadata(
  * Modelo de dominio unificado que abstrae canciones completas (Audius)
  * y emisoras de radio en vivo (Radio Browser) bajo un único contrato.
  */
+@Immutable
 data class PlayableItem(
     val id: String,
     val title: String,          // Título del track o nombre de la radio

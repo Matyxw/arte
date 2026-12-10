@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -40,8 +41,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sonorastream.app.R
 import com.sonorastream.app.domain.model.PlayableItem
+import com.sonorastream.app.media.PlaybackProgress
 import com.sonorastream.app.presentation.components.Cut33Artwork
 import com.sonorastream.app.presentation.components.Cut33IconButton
 import com.sonorastream.app.presentation.components.Cut33SharedKeys
@@ -52,6 +55,7 @@ import com.sonorastream.app.presentation.haptics.Cut33HapticEvent
 import com.sonorastream.app.presentation.haptics.rememberCut33Haptics
 import com.sonorastream.app.presentation.theme.Cut33Theme
 import com.sonorastream.app.presentation.theme.rememberReducedMotion
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Mini-Reproductor acoplado sobre la barra de navegación (CUT 33 v7.0 §8):
@@ -64,11 +68,13 @@ import com.sonorastream.app.presentation.theme.rememberReducedMotion
 @Composable
 fun MiniPlayerBar(
     uiState: PlayerUiState,
+    playbackProgressFlow: StateFlow<PlaybackProgress>,
     onExpandPlayer: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onToggleFavorite: (PlayableItem) -> Unit,
     onSkipToNext: () -> Unit = {},
     onSkipToPrevious: () -> Unit = {},
+    onClearError: () -> Unit = {},
     modifier: Modifier = Modifier,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null
@@ -78,17 +84,6 @@ fun MiniPlayerBar(
     val colors = Cut33Theme.colors
     val reducedMotion = rememberReducedMotion()
     val haptics = rememberCut33Haptics()
-
-    val bufferTransition = rememberInfiniteTransition(label = "mini_buffer")
-    val bufferAlpha by bufferTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.95f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 700),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "mini_buffer_alpha"
-    )
 
     var swipeDelta by remember(item.id) { mutableFloatStateOf(0f) }
 
@@ -106,26 +101,49 @@ fun MiniPlayerBar(
         shadowElevation = 0.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Box(
+            MiniProgressStrip(
+                progressFlow = playbackProgressFlow,
+                isLiveStream = playback.isLiveStream,
+                isBuffering = playback.isBuffering,
+                accentColor = colors.accentVermilion,
+                borderColor = colors.borderSubtle
+            )
+
+            playback.playbackError?.takeIf { it.isNotBlank() }?.let { errorMsg ->
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(2.dp)
-                        .background(colors.borderSubtle)
+                        .background(colors.bgSurface1)
+                        .padding(start = Cut33Theme.spacing.screenHorizontal, end = 6.dp, top = 4.dp, bottom = 4.dp)
+                        .testTag("mini_player_error_banner"),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val fraction = if (playback.isLiveStream) 1f else playback.progressFraction.coerceIn(0f, 1f)
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(fraction)
-                            .height(2.dp)
-                            .background(
-                                if (playback.isBuffering) {
-                                    colors.accentVermilion.copy(alpha = bufferAlpha)
-                                } else {
-                                    colors.accentVermilion
-                                }
-                            )
+                    Icon(
+                        painter = painterResource(id = Cut33Icons.SignalPath),
+                        contentDescription = null,
+                        tint = colors.semanticDanger,
+                        modifier = Modifier.size(14.dp)
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = errorMsg,
+                        style = Cut33Theme.typography.bodyUI,
+                        color = colors.inkPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Cut33IconButton(
+                        onClick = onClearError,
+                        modifier = Modifier.testTag("mini_player_error_dismiss")
+                    ) {
+                        Icon(
+                            painter = painterResource(id = Cut33Icons.Close),
+                            contentDescription = stringResource(id = R.string.error_dismiss),
+                            tint = colors.inkSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
 
@@ -227,6 +245,7 @@ fun MiniPlayerBar(
                     )
                 }
 
+                val showPause = playback.isActivelyPlayingOrBuffering
                 Cut33IconButton(
                     onClick = {
                         haptics.perform(Cut33HapticEvent.PLAY_PAUSE)
@@ -236,16 +255,59 @@ fun MiniPlayerBar(
                 ) {
                     Icon(
                         painter = painterResource(
-                            id = if (playback.isPlaying) Cut33Icons.Pause else Cut33Icons.Play
+                            id = if (showPause) Cut33Icons.Pause else Cut33Icons.Play
                         ),
                         contentDescription = stringResource(
-                            id = if (playback.isPlaying) R.string.action_pause else R.string.action_play
+                            id = if (showPause) R.string.action_pause else R.string.action_play
                         ),
                         tint = if (playback.isBuffering) colors.accentVermilion else colors.inkPrimary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MiniProgressStrip(
+    progressFlow: StateFlow<PlaybackProgress>,
+    isLiveStream: Boolean,
+    isBuffering: Boolean,
+    accentColor: Color,
+    borderColor: Color
+) {
+    val progress by progressFlow.collectAsStateWithLifecycle()
+    val barColor = if (isBuffering) {
+        val bufferTransition = rememberInfiniteTransition(label = "mini_buffer")
+        val bufferAlpha by bufferTransition.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 0.95f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 700),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "mini_buffer_alpha"
+        )
+        accentColor.copy(alpha = bufferAlpha)
+    } else {
+        accentColor
+    }
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(borderColor)
+        ) {
+            val fraction = if (isLiveStream) 1f else progress.progressFraction.coerceIn(0f, 1f)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction)
+                    .height(2.dp)
+                    .background(barColor)
+            )
         }
     }
 }

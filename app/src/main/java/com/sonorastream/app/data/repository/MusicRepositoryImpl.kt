@@ -176,7 +176,7 @@ class MusicRepositoryImpl @Inject constructor(
                 val byNameDeferred = async {
                     runCatching {
                         radioBrowserApi.searchStationsByName(name = cleanQuery, limit = limit)
-                    }.getOrDefault(emptyList())
+                    }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
                 }
                 val byTagDeferred = async {
                     runCatching {
@@ -184,10 +184,18 @@ class MusicRepositoryImpl @Inject constructor(
                             tag = cleanQuery.lowercase(Locale.ROOT),
                             limit = limit
                         )
-                    }.getOrDefault(emptyList())
+                    }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
                 }
 
-                (byNameDeferred.await() + byTagDeferred.await())
+                val byNameResult = byNameDeferred.await()
+                val byTagResult = byTagDeferred.await()
+                if (byNameResult.isFailure && byTagResult.isFailure) {
+                    throw (byNameResult.exceptionOrNull()
+                        ?: byTagResult.exceptionOrNull()
+                        ?: IllegalStateException("Radio search failed"))
+                }
+
+                (byNameResult.getOrDefault(emptyList()) + byTagResult.getOrDefault(emptyList()))
                     .mapNotNull { it.toDomainOrNull(worldwideLabel, activeLocale) }
                     .distinctBy { it.id }
                     .distinctBy { it.streamUrl }

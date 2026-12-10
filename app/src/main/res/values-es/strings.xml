@@ -126,6 +126,7 @@
     <string name="detail_release_date">Publicación</string>
     <string name="detail_country_label">Origen</string>
     <string name="detail_stream_codec">Códec / Flujo</string>
+    <string name="detail_website_label">Sitio web</string>
     <string name="detail_tags_label">Etiquetas</string>
     <string name="detail_notes_label">Notas del autor</string>
     <string name="detail_no_author_notes">El titular no incluyó libreto ni notas adicionales para esta emisión.</string>
@@ -154,7 +155,7 @@
     <string name="queue_remove_item">Quitar de la cola</string>
     <string name="queue_added_next">Añadido a continuación.</string>
     <string name="queue_added_end">Añadido al final de la cola.</string>
-    <string name="signal_path_title">Ruta de Señal Real</string>
+    <string name="signal_path_title">Ruta de Señal</string>
     <string name="signal_path_codec">Códec / MIME</string>
     <string name="signal_path_sample_rate">Frecuencia</string>
     <string name="signal_path_bitrate">Tasa de bits</string>
@@ -214,10 +215,10 @@
     <string name="search_recent_title">Búsquedas recientes</string>
     <string name="search_recent_clear">Limpiar historial</string>
 
-    <string name="shelf_tab_cuts">Cortes Guardados</string>
+    <string name="shelf_tab_cuts">Cortes</string>
     <string name="shelf_tab_radios">Emisoras</string>
     <string name="shelf_tab_playlists">Playlists</string>
-    <string name="shelf_tab_downloads">Descargados</string>
+    <string name="shelf_tab_downloads">Descargas</string>
     <plurals name="shelf_followed_artists_title">
         <item quantity="one">Artista Seguido (%1$d)</item>
         <item quantity="other">Artistas Seguidos (%1$d)</item>
@@ -306,6 +307,7 @@
     <string name="notif_channel_releases_desc">Avisos discretos cuando un artista seguido publica un corte nuevo.</string>
     <string name="notif_new_release_title">Nuevo corte de %1$s</string>
     <string name="notif_new_release_body">«%1$s» ya está disponible en Open Audio.</string>
+    <string name="settings_ch_about">6. Acerca de y Fuentes Abiertas</string>
 
     <!-- Fase 4: Diario Dos Capas, Atril de Cuatro, Tarjeta Obi, Primera Tirada, Cast, Auto & Widget -->
     <string name="diary_ghost_active">Ghost Mode activo</string>
@@ -399,8 +401,18 @@
     <string name="error_playback_network">Error de red al reproducir. Verifica tu conexión a internet.</string>
     <string name="error_playback_station_offline">Esta emisora no está transmitiendo en este momento. Prueba con otra radio.</string>
     <string name="error_playback_unavailable">El stream de audio no está disponible temporalmente.</string>
+    <string name="error_dismiss">Cerrar aviso</string>
     <string name="count_paren_format">%1$s (%2$d)</string>
     <string name="paren_label_format">%1$s (%2$s)</string>
     <string name="dot_pair_format">%1$s · %2$s</string>
     <string name="editorial_quote_format">«%1$s»</string>
+
+    <!-- Telemetría de diagnóstico del motor -->
+    <string name="signal_diag_title">Diagnóstico del Motor</string>
+    <string name="signal_diag_controller">MediaController</string>
+    <string name="signal_diag_commands">Comandos</string>
+    <string name="signal_diag_exo_state">Estado ExoPlayer</string>
+    <string name="signal_diag_play_ready">playWhenReady / isPlaying</string>
+    <string name="signal_diag_stream_host">Host del stream</string>
+    <string name="signal_diag_last_error">Último error del motor</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.sonorastream.app.media
 
 import android.content.Context
+import androidx.compose.runtime.Immutable
 import com.sonorastream.app.R
 import com.sonorastream.app.domain.model.EbuR128Mode
 import com.sonorastream.app.domain.model.PlayableItem
@@ -19,6 +20,7 @@ enum class QueueInsertionMode {
     ADD_TO_END
 }
 
+@Immutable
 data class PendingQueueRequest(
     val items: List<PlayableItem>,
     val startIndex: Int,
@@ -29,6 +31,7 @@ data class PendingQueueRequest(
  * Telemetría honesta de la cadena de audio reportada por ExoPlayer,
  * el procesador PCM EBU R128 y el gestor USB HAL (Android 14+).
  */
+@Immutable
 data class SignalPathInfo(
     val codecLabel: String = "—",
     val mimeType: String? = null,

@@ -131,9 +131,9 @@ fun SonoraRootScreen(
         windowSizeClass.heightSizeClass == WindowHeightSizeClass.Compact
     val isExpandedPane = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
 
-    LaunchedEffect(playerUiState.playback.errorMessage, isFullPlayerVisible) {
+    LaunchedEffect(playerUiState.playback.errorMessage, playerUiState.currentItem, isFullPlayerVisible) {
         val message = playerUiState.playback.errorMessage
-        if (!message.isNullOrBlank() && !isFullPlayerVisible) {
+        if (!message.isNullOrBlank() && playerUiState.currentItem == null && !isFullPlayerVisible) {
             snackbarHostState.showSnackbar(message)
             playerViewModel.clearPlaybackError()
         }
@@ -284,11 +284,13 @@ fun SonoraRootScreen(
                             ) {
                                 MiniPlayerBar(
                                     uiState = playerUiState,
+                                    playbackProgressFlow = playerViewModel.playbackProgress,
                                     onExpandPlayer = { isFullPlayerVisible = true },
                                     onTogglePlayPause = playerViewModel::togglePlayPause,
                                     onToggleFavorite = playerViewModel::toggleFavorite,
                                     onSkipToNext = playerViewModel::skipToNext,
                                     onSkipToPrevious = playerViewModel::skipToPrevious,
+                                    onClearError = playerViewModel::clearPlaybackError,
                                     sharedTransitionScope = sharedScope,
                                     animatedVisibilityScope = this
                                 )
@@ -304,7 +306,7 @@ fun SonoraRootScreen(
                     }
                 ) { innerPadding ->
                     val currentPlayingId = playerUiState.currentItem?.id
-                    val isPlaying = playerUiState.playback.isPlaying
+                    val isPlaying = playerUiState.playback.isActivelyPlayingOrBuffering
                     val favoriteIds = playerUiState.favoriteIds
 
                     Box(
@@ -334,9 +336,7 @@ fun SonoraRootScreen(
                                     },
                                     isExpandedPane = isExpandedPane,
                                     hingeWidthDp = hingeWidthDp,
-                                    listState = roomListState,
-                                    sharedTransitionScope = sharedScope,
-                                    animatedVisibilityScope = this
+                                    listState = roomListState
                                 )
                             }
 
@@ -350,9 +350,7 @@ fun SonoraRootScreen(
                                     onOpenArtist = openArtist,
                                     onMoreActions = { actionSheetItem = it },
                                     contentBottomPadding = 24.dp,
-                                    listState = catalogListState,
-                                    sharedTransitionScope = sharedScope,
-                                    animatedVisibilityScope = this
+                                    listState = catalogListState
                                 )
                             }
 
@@ -367,9 +365,7 @@ fun SonoraRootScreen(
                                     onMoreActions = { actionSheetItem = it },
                                     contentBottomPadding = 24.dp,
                                     isExpandedPane = isExpandedPane,
-                                    listState = shelfListState,
-                                    sharedTransitionScope = sharedScope,
-                                    animatedVisibilityScope = this
+                                    listState = shelfListState
                                 )
                             }
 
@@ -449,9 +445,7 @@ fun SonoraRootScreen(
                                                 item = resolvedItem,
                                                 context = context
                                             )
-                                        },
-                                        sharedTransitionScope = sharedScope,
-                                        animatedVisibilityScope = this
+                                        }
                                     )
                                 } else {
                                     LaunchedEffect(decodedId) {
@@ -483,9 +477,7 @@ fun SonoraRootScreen(
                                                 detail = detail,
                                                 context = context
                                             )
-                                        },
-                                        sharedTransitionScope = sharedScope,
-                                        animatedVisibilityScope = this
+                                        }
                                     )
                                 } else {
                                     LaunchedEffect(Unit) {
@@ -521,6 +513,7 @@ fun SonoraRootScreen(
             ) {
                 FullPlayerSheet(
                     uiState = playerUiState,
+                    playbackProgressFlow = playerViewModel.playbackProgress,
                     appDarkTheme = isDarkTheme,
                     ambientBleedEngine = playerViewModel.ambientBleedEngine,
                     onDismiss = { isFullPlayerVisible = false },
@@ -537,6 +530,7 @@ fun SonoraRootScreen(
                     onJumpToQueueIndex = playerViewModel::jumpToQueueIndex,
                     onMoveQueueItem = playerViewModel::moveQueueItem,
                     onRemoveQueueItem = playerViewModel::removeQueueItem,
+                    onClearError = playerViewModel::clearPlaybackError,
                     widthSizeClass = windowSizeClass.widthSizeClass,
                     hingeWidthDp = hingeWidthDp,
                     sharedTransitionScope = sharedScope,
@@ -662,7 +656,7 @@ fun SonoraRootScreen(
         )
     }
 
-    // Hoja Ruta de Señal + Controles EBU R128 / USB Directo / Seekprint + Cast
+    // Hoja Ruta de Señal + Controles EBU R128 / USB Directo / Seekprint + Cast + Diagnóstico
     if (isSignalPathSheetVisible) {
         SignalPathBottomSheet(
             signalPath = playerUiState.playback.signalPath,
@@ -673,7 +667,8 @@ fun SonoraRootScreen(
             onToggleSeekprint = playerViewModel::setSeekprintEnabled,
             castOutputControl = {
                 CastRouteButton(tintColor = colors.inkPrimary)
-            }
+            },
+            engineDiagnostics = playerUiState.playback.engineDiagnostics
         )
     }
 

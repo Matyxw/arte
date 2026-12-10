@@ -1,5 +1,8 @@
 package com.sonorastream.app.domain.model
 
+import androidx.compose.runtime.Immutable
+
+@Immutable
 data class LocalPlaylist(
     val id: String,
     val name: String,
@@ -16,6 +19,7 @@ enum class OfflineDownloadStatus {
     FAILED
 }
 
+@Immutable
 data class OfflineDownloadItem(
     val item: PlayableItem,
     val status: OfflineDownloadStatus,

@@ -1,8 +1,5 @@
 package com.sonorastream.app.presentation.detail
 
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,17 +50,13 @@ import com.sonorastream.app.presentation.atmosphere.AmbientBleedEngine
 import com.sonorastream.app.presentation.components.Cut33Artwork
 import com.sonorastream.app.presentation.components.Cut33IconButton
 import com.sonorastream.app.presentation.components.Cut33PrimaryButton
-import com.sonorastream.app.presentation.components.Cut33SharedKeys
-import com.sonorastream.app.presentation.components.LegalAttributionBanner
 import com.sonorastream.app.presentation.components.LiveBadge
 import com.sonorastream.app.presentation.components.brand.Cut33Icons
-import com.sonorastream.app.presentation.components.cut33SharedElement
 import com.sonorastream.app.presentation.components.formatDurationMs
 import com.sonorastream.app.presentation.haptics.Cut33HapticEvent
 import com.sonorastream.app.presentation.haptics.rememberCut33Haptics
 import com.sonorastream.app.presentation.i18n.cut33ActiveLocale
 import com.sonorastream.app.presentation.theme.Cut33Theme
-import com.sonorastream.app.presentation.theme.rememberReducedMotion
 import java.util.Locale
 
 /**
@@ -73,7 +66,7 @@ import java.util.Locale
  * - Faja Obi horizontal pegada al borde inferior de la portada (sin scroll horizontal).
  * - Ficha Técnica y Créditos abierta con metadatos reales de Audius / RadioBrowser y fallback honesto.
  */
-@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ItemDetailScreen(
     item: PlayableItem,
@@ -83,8 +76,8 @@ fun ItemDetailScreen(
     ambientBleedEngine: AmbientBleedEngine,
     onBack: () -> Unit,
     onPlayNow: () -> Unit,
-    onPlayNext: () -> Unit,
-    onAddToQueue: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onPlayNext: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onAddToQueue: () -> Unit,
     onToggleFavorite: () -> Unit,
     onMoreActions: () -> Unit,
     contentBottomPadding: Dp,
@@ -93,20 +86,28 @@ fun ItemDetailScreen(
     isPinnedToAtril: Boolean = false,
     onOpenArtist: ((String) -> Unit)? = null,
     onToggleDownload: (() -> Unit)? = null,
-    onOpenAddToPlaylist: (() -> Unit)? = null,
+    @Suppress("UNUSED_PARAMETER") onOpenAddToPlaylist: (() -> Unit)? = null,
     onTogglePinAtril: (() -> Unit)? = null,
     onNoteListen: (() -> Unit)? = null,
     onShareObi: (() -> Unit)? = null,
-    onShareFirstPressingCredits: (() -> Unit)? = null,
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedVisibilityScope: AnimatedVisibilityScope? = null
+    onShareFirstPressingCredits: (() -> Unit)? = null
 ) {
     val colors = Cut33Theme.colors
     val spacing = Cut33Theme.spacing
     val activeLocale = LocalContext.current.cut33ActiveLocale()
-    val reducedMotion = rememberReducedMotion()
     val haptics = rememberCut33Haptics()
     val meta = item.metadata
+    val extractedWebsite = remember(meta.description) {
+        meta.description?.let { Regex("https?://\\S+").find(it)?.value?.trimEnd('.', ',', ')', ';') }
+    }
+    val cleanedNotes = remember(meta.description) {
+        meta.description
+            ?.replace(Regex("https?://\\S+"), "")
+            ?.replace(Regex("[ \\t]+\\n"), "\n")
+            ?.replace(Regex("\\n{3,}"), "\n\n")
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+    }
 
     AmbientBleedAtmosphere(
         itemId = item.id,
@@ -180,14 +181,8 @@ fun ItemDetailScreen(
                         size = null,
                         contentDescription = item.title,
                         placeholderMemoryCacheKey = item.artworkUrl,
-                        modifier = Modifier
-                            .fillMaxWidth(0.78f)
-                            .cut33SharedElement(
-                                key = Cut33SharedKeys.listDetailArtwork(item.id),
-                                sharedTransitionScope = sharedTransitionScope,
-                                animatedVisibilityScope = animatedVisibilityScope,
-                                reducedMotion = reducedMotion
-                            )
+                        maxDecodePx = 900,
+                        modifier = Modifier.fillMaxWidth(0.78f)
                     )
 
                     // Faja Obi Horizontal pegada a la portada (v7.0 §8.2)
@@ -211,13 +206,44 @@ fun ItemDetailScreen(
                         color = colors.inkPrimary
                     )
 
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Text(
-                        text = item.subtitle,
-                        style = Cut33Theme.typography.editorialLead,
-                        color = colors.inkSecondary
-                    )
+                    val artistId = meta.artistId
+                    if (!artistId.isNullOrBlank() && onOpenArtist != null) {
+                        Row(
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = spacing.minTouchTarget)
+                                .clip(Cut33Theme.shapes.control)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    role = Role.Button,
+                                    onClick = { onOpenArtist(artistId) }
+                                )
+                                .padding(vertical = 4.dp)
+                                .testTag("detail_go_to_artist_button"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = item.subtitle,
+                                style = Cut33Theme.typography.editorialLead,
+                                color = colors.inkSecondary,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Icon(
+                                painter = painterResource(id = Cut33Icons.Artist),
+                                contentDescription = stringResource(id = R.string.action_go_to_artist),
+                                tint = colors.semanticHuman,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    } else {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = item.subtitle,
+                            style = Cut33Theme.typography.editorialLead,
+                            color = colors.inkSecondary
+                        )
+                    }
 
                     val isFirstPressingWindow = item.type == StreamType.ON_DEMAND_TRACK &&
                         FirstPressingHelper.isWithinFirstPressingWindow(meta.releaseDate)
@@ -257,10 +283,15 @@ fun ItemDetailScreen(
 
                     Spacer(modifier = Modifier.height(18.dp))
 
+                    val dlStatus = offlineDownload?.status ?: OfflineDownloadStatus.NONE
+                    val isDlDownloading = dlStatus == OfflineDownloadStatus.QUEUED ||
+                        dlStatus == OfflineDownloadStatus.DOWNLOADING
+                    val isDlCompleted = dlStatus == OfflineDownloadStatus.COMPLETED
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Cut33PrimaryButton(
                             onClick = {
@@ -273,7 +304,7 @@ fun ItemDetailScreen(
                         ) {
                             Icon(
                                 painter = painterResource(
-                                    id = if (isActive && isPlaying) Cut33Icons.Pause else Cut33Icons.Play
+                                    id = if (isActive && isPlaying) Cut33Icons.PauseFilled else Cut33Icons.PlayFilled
                                 ),
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
@@ -306,120 +337,73 @@ fun ItemDetailScreen(
                             )
                         }
 
-                        Cut33IconButton(
-                            onClick = {
-                                haptics.perform(Cut33HapticEvent.SIDE_FLIP_THUD)
-                                onPlayNext()
-                            },
-                            containerColor = colors.bgSurface1,
-                            modifier = Modifier.testTag("detail_play_next_button")
+                        if (item.type == StreamType.ON_DEMAND_TRACK && onToggleDownload != null) {
+                            val downloadDesc = when (dlStatus) {
+                                OfflineDownloadStatus.COMPLETED -> stringResource(id = R.string.offline_remove_action)
+                                OfflineDownloadStatus.QUEUED,
+                                OfflineDownloadStatus.DOWNLOADING -> stringResource(
+                                    id = R.string.offline_saving,
+                                    offlineDownload?.progressPercent ?: 0
+                                )
+                                OfflineDownloadStatus.FAILED,
+                                OfflineDownloadStatus.NONE -> stringResource(id = R.string.offline_download_action)
+                            }
+                            Cut33IconButton(
+                                onClick = onToggleDownload,
+                                containerColor = colors.bgSurface1,
+                                modifier = Modifier.testTag("detail_offline_download_button")
+                            ) {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (isDlCompleted) Cut33Icons.Downloaded else Cut33Icons.Download
+                                    ),
+                                    contentDescription = downloadDesc,
+                                    tint = if (isDlCompleted) colors.semanticHuman else colors.inkPrimary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
+                        if (onShareObi != null) {
+                            Cut33IconButton(
+                                onClick = onShareObi,
+                                containerColor = colors.bgSurface1,
+                                modifier = Modifier.testTag("detail_share_obi_button")
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = Cut33Icons.ShareObi),
+                                    contentDescription = stringResource(id = R.string.action_share),
+                                    tint = colors.inkPrimary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (isDlDownloading) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        val fraction = ((offlineDownload?.progressPercent ?: 0) / 100f)
+                            .coerceIn(0.05f, 1f)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(2.dp)
+                                .background(colors.bgSurface2)
                         ) {
-                            Icon(
-                                painter = painterResource(id = Cut33Icons.UpNext),
-                                contentDescription = stringResource(id = R.string.queue_action_play_next),
-                                tint = colors.inkPrimary,
-                                modifier = Modifier.size(20.dp)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(fraction)
+                                    .height(2.dp)
+                                    .background(colors.accentVermilion)
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    if (onTogglePinAtril != null ||
+                        onNoteListen != null ||
+                        (onShareFirstPressingCredits != null && item.type == StreamType.ON_DEMAND_TRACK)
                     ) {
-                        Cut33IconButton(
-                            onClick = onAddToQueue,
-                            size = 48.dp,
-                            containerColor = colors.bgSurface1,
-                            modifier = Modifier.testTag("detail_add_queue_button")
-                        ) {
-                            Icon(
-                                painter = painterResource(id = Cut33Icons.DirectPress),
-                                contentDescription = stringResource(id = R.string.queue_action_add_end),
-                                tint = colors.inkSecondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Text(
-                            text = stringResource(id = R.string.queue_action_add_end),
-                            style = Cut33Theme.typography.bodyUI,
-                            color = colors.inkSecondary,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    if (onOpenAddToPlaylist != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = spacing.minTouchTarget)
-                                .clip(Cut33Theme.shapes.control)
-                                .background(colors.bgSurface1)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClick = onOpenAddToPlaylist
-                                )
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
-                                .testTag("detail_add_playlist_button"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(id = Cut33Icons.PlaylistAdd),
-                                contentDescription = null,
-                                tint = colors.inkPrimary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = stringResource(id = R.string.playlist_add_action),
-                                style = Cut33Theme.typography.bodyUI,
-                                color = colors.inkPrimary
-                            )
-                        }
-                    }
-
-                    val artistId = meta.artistId
-                    if (!artistId.isNullOrBlank() && onOpenArtist != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = spacing.minTouchTarget)
-                                .clip(Cut33Theme.shapes.control)
-                                .background(colors.bgSurface1)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClick = { onOpenArtist(artistId) }
-                                )
-                                .padding(horizontal = 14.dp, vertical = 10.dp)
-                                .testTag("detail_go_to_artist_button"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(id = Cut33Icons.Artist),
-                                contentDescription = null,
-                                tint = colors.semanticHuman,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = stringResource(id = R.string.action_go_to_artist),
-                                style = Cut33Theme.typography.bodyUI,
-                                color = colors.inkPrimary
-                            )
-                        }
-                    }
-
-                    if (onTogglePinAtril != null || onNoteListen != null || onShareObi != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -444,15 +428,6 @@ fun ItemDetailScreen(
                                     modifier = Modifier.testTag("detail_note_listen_button")
                                 )
                             }
-                            if (onShareObi != null) {
-                                com.sonorastream.app.presentation.components.Cut33FilterChip(
-                                    label = stringResource(id = R.string.action_share),
-                                    selected = false,
-                                    iconRes = Cut33Icons.ShareObi,
-                                    onClick = onShareObi,
-                                    modifier = Modifier.testTag("detail_share_obi_button")
-                                )
-                            }
                             if (onShareFirstPressingCredits != null && item.type == StreamType.ON_DEMAND_TRACK) {
                                 com.sonorastream.app.presentation.components.Cut33FilterChip(
                                     label = stringResource(id = R.string.first_pressing_credits_card),
@@ -461,85 +436,6 @@ fun ItemDetailScreen(
                                     onClick = onShareFirstPressingCredits,
                                     modifier = Modifier.testTag("detail_first_pressing_credits_button")
                                 )
-                            }
-                        }
-                    }
-
-                    if (item.type == StreamType.ON_DEMAND_TRACK && onToggleDownload != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        val status = offlineDownload?.status ?: OfflineDownloadStatus.NONE
-                        val isDownloading = status == OfflineDownloadStatus.QUEUED ||
-                            status == OfflineDownloadStatus.DOWNLOADING
-                        val isCompleted = status == OfflineDownloadStatus.COMPLETED
-                        val downloadLabel = when (status) {
-                            OfflineDownloadStatus.COMPLETED -> stringResource(id = R.string.offline_ready)
-                            OfflineDownloadStatus.QUEUED,
-                            OfflineDownloadStatus.DOWNLOADING -> stringResource(
-                                id = R.string.offline_saving,
-                                offlineDownload?.progressPercent ?: 0
-                            )
-                            OfflineDownloadStatus.FAILED -> stringResource(id = R.string.offline_failed)
-                            OfflineDownloadStatus.NONE -> stringResource(id = R.string.offline_download_action)
-                        }
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(Cut33Theme.shapes.control)
-                                .background(colors.bgSurface1)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClick = onToggleDownload
-                                )
-                                .padding(horizontal = 14.dp, vertical = 12.dp)
-                                .testTag("detail_offline_download_button"),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(
-                                        id = if (isCompleted) Cut33Icons.Downloaded else Cut33Icons.Download
-                                    ),
-                                    contentDescription = null,
-                                    tint = if (isCompleted) colors.semanticHuman else colors.inkPrimary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = downloadLabel,
-                                    style = Cut33Theme.typography.bodyUI,
-                                    color = if (isCompleted) colors.semanticHuman else colors.inkPrimary,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (isCompleted) {
-                                    Icon(
-                                        painter = painterResource(id = Cut33Icons.Trash),
-                                        contentDescription = stringResource(id = R.string.offline_remove_action),
-                                        tint = colors.inkMuted,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                            if (isDownloading) {
-                                val fraction = ((offlineDownload?.progressPercent ?: 0) / 100f)
-                                    .coerceIn(0.05f, 1f)
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(3.dp)
-                                        .background(colors.bgSurface2)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(fraction)
-                                            .height(3.dp)
-                                            .background(colors.accentVermilion)
-                                    )
-                                }
                             }
                         }
                     }
@@ -630,6 +526,14 @@ fun ItemDetailScreen(
                         )
                     }
 
+                    extractedWebsite?.let { url ->
+                        DetailFactRow(
+                            label = stringResource(id = R.string.detail_website_label),
+                            value = url.removePrefix("https://").removePrefix("http://").removeSuffix("/"),
+                            mono = true
+                        )
+                    }
+
                     if (meta.tags.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
@@ -667,10 +571,9 @@ fun ItemDetailScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    val notesText = meta.description?.takeIf { it.isNotBlank() }
-                    if (notesText != null) {
+                    if (cleanedNotes != null) {
                         Text(
-                            text = notesText,
+                            text = cleanedNotes,
                             style = Cut33Theme.typography.editorialBody,
                             color = colors.inkPrimary
                         )
@@ -681,9 +584,6 @@ fun ItemDetailScreen(
                             color = colors.inkSecondary
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-                    LegalAttributionBanner()
                 }
             }
         }

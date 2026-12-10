@@ -1,7 +1,6 @@
 package com.sonorastream.app.presentation.atmosphere
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -13,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -91,32 +91,39 @@ fun AmbientBleedAtmosphere(
             .fillMaxSize()
             .background(colors.bgCanvas)
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            if (ambientBleedEnabled) {
-                val center = Offset(
-                    x = size.width * 0.44f,
-                    y = size.height * 0.25f
-                )
-                val radius = max(size.width, size.height) * 0.78f
-
-                drawRect(
-                    brush = Brush.radialGradient(
-                        0.0f to animatedHalo.copy(alpha = 0.96f),
-                        0.48f to animatedHalo.copy(alpha = 0.48f),
-                        1.0f to Color.Transparent,
-                        center = center,
-                        radius = radius
-                    )
-                )
-            }
-
-            if (showMicroGrain && grainBrush != null) {
-                drawRect(
-                    brush = grainBrush,
-                    alpha = 0.025f
-                )
-            }
-        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawWithCache {
+                    val haloBrush = if (ambientBleedEnabled) {
+                        val center = Offset(
+                            x = size.width * 0.44f,
+                            y = size.height * 0.25f
+                        )
+                        val radius = max(size.width, size.height) * 0.78f
+                        Brush.radialGradient(
+                            0.0f to animatedHalo.copy(alpha = 0.96f),
+                            0.48f to animatedHalo.copy(alpha = 0.48f),
+                            1.0f to Color.Transparent,
+                            center = center,
+                            radius = radius
+                        )
+                    } else {
+                        null
+                    }
+                    onDrawBehind {
+                        if (haloBrush != null) {
+                            drawRect(brush = haloBrush)
+                        }
+                        if (showMicroGrain && grainBrush != null) {
+                            drawRect(
+                                brush = grainBrush,
+                                alpha = 0.025f
+                            )
+                        }
+                    }
+                }
+        )
 
         content()
     }

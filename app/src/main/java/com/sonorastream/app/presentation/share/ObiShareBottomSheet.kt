@@ -47,7 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sonorastream.app.R
 import com.sonorastream.app.presentation.components.Cut33FilterChip
-import com.sonorastream.app.presentation.components.Cut33PrimaryButton
+import com.sonorastream.app.presentation.components.Cut33StudioButton
 import com.sonorastream.app.presentation.components.brand.Cut33Icons
 import com.sonorastream.app.presentation.theme.Cut33Theme
 import kotlinx.coroutines.launch
@@ -242,7 +242,7 @@ fun ObiShareBottomSheet(
                 )
             }
 
-            Cut33PrimaryButton(
+            Cut33StudioButton(
                 enabled = !isExporting,
                 onClick = {
                     isExporting = true

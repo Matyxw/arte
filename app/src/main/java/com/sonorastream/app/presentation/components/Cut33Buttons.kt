@@ -152,6 +152,103 @@ fun Cut33PrimaryButton(
 }
 
 @Composable
+fun Cut33StudioButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isLoading: Boolean = false,
+    content: @Composable RowScope.() -> Unit
+) {
+    val colors = Cut33Theme.colors
+    val shapes = Cut33Theme.shapes
+    val reducedMotion = rememberReducedMotion()
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val isFocused by interactionSource.collectIsFocusedAsState()
+
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 0.975f else 1f,
+        animationSpec = Cut33Motion.switchDetentSpec(reducedMotion),
+        label = "studio_btn_scale"
+    )
+
+    val targetContainer = when {
+        !enabled -> colors.bgSurface2
+        isPressed -> colors.inkPrimary.shiftOklabLightness(-0.06f)
+        else -> colors.inkPrimary
+    }
+    val containerColor by animateColorAsState(
+        targetValue = targetContainer,
+        animationSpec = tween(durationMillis = Cut33Motion.REDUCED_FADE_MS),
+        label = "studio_btn_bg"
+    )
+
+    val contentColor = if (enabled) colors.bgCanvas else colors.inkOnSurface2
+    val focusRingColor = colors.borderStrong
+
+    val pulseTransition = rememberInfiniteTransition(label = "studio_btn_loading")
+    val pulseAlpha by pulseTransition.animateFloat(
+        initialValue = 0.15f,
+        targetValue = 0.42f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 700),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "studio_btn_loading_alpha"
+    )
+
+    Box(
+        modifier = modifier
+            .defaultMinSize(minHeight = Cut33Theme.spacing.minTouchTarget)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .drawBehind {
+                if (isFocused) {
+                    val gap = 2.dp.toPx()
+                    val stroke = 2.dp.toPx()
+                    val radius = 6.dp.toPx()
+                    drawRoundRect(
+                        color = focusRingColor,
+                        topLeft = Offset(-gap, -gap),
+                        size = Size(size.width + gap * 2, size.height + gap * 2),
+                        cornerRadius = CornerRadius(radius, radius),
+                        style = Stroke(width = stroke)
+                    )
+                }
+            }
+            .clip(shapes.control)
+            .background(containerColor)
+            .drawBehind {
+                if (isLoading) {
+                    drawRect(color = colors.bgCanvas.copy(alpha = pulseAlpha))
+                }
+            }
+            .focusable(enabled = enabled, interactionSource = interactionSource)
+            .clickable(
+                enabled = enabled && !isLoading,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides contentColor
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                content = content
+            )
+        }
+    }
+}
+
+@Composable
 fun Cut33FilterChip(
     label: String,
     selected: Boolean,
@@ -174,8 +271,8 @@ fun Cut33FilterChip(
 
     val bgColor by animateColorAsState(
         targetValue = when {
-            selected && isPressed -> colors.accentVermilion.shiftOklabLightness(-0.06f)
-            selected -> colors.accentVermilion
+            selected && isPressed -> colors.inkPrimary.shiftOklabLightness(-0.06f)
+            selected -> colors.inkPrimary
             isPressed -> colors.bgSurface2
             else -> colors.bgSurface1
         },
@@ -183,7 +280,7 @@ fun Cut33FilterChip(
         label = "chip_bg"
     )
 
-    val inkColor = if (selected) colors.inkOnAccent else colors.inkSecondary
+    val inkColor = if (selected) colors.bgCanvas else colors.inkSecondary
     val focusRingColor = colors.borderStrong
 
     Row(

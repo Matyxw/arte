@@ -34,7 +34,7 @@ import com.sonorastream.app.R
 import com.sonorastream.app.domain.model.ListenFormat
 import com.sonorastream.app.domain.model.PlayableItem
 import com.sonorastream.app.presentation.components.Cut33FilterChip
-import com.sonorastream.app.presentation.components.Cut33PrimaryButton
+import com.sonorastream.app.presentation.components.Cut33StudioButton
 import com.sonorastream.app.presentation.components.brand.Cut33Icons
 import com.sonorastream.app.presentation.theme.Cut33Theme
 
@@ -237,7 +237,7 @@ fun NoteListenBottomSheet(
                 )
             )
 
-            Cut33PrimaryButton(
+            Cut33StudioButton(
                 enabled = canSave,
                 onClick = {
                     onSave(

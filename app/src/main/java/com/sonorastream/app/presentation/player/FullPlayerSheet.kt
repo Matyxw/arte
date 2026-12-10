@@ -86,20 +86,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import com.sonorastream.app.R
 import com.sonorastream.app.domain.model.LinerPolarityPreference
 import com.sonorastream.app.domain.model.PlayableItem
+import com.sonorastream.app.media.PlaybackProgress
 import com.sonorastream.app.media.SignalOutputRoute
 import com.sonorastream.app.presentation.atmosphere.AmbientBleedAtmosphere
 import com.sonorastream.app.presentation.atmosphere.AmbientBleedEngine
 import com.sonorastream.app.presentation.components.CastRouteButton
 import com.sonorastream.app.presentation.components.Cut33Artwork
-import com.sonorastream.app.presentation.components.Cut33FilterChip
 import com.sonorastream.app.presentation.components.Cut33IconButton
 import com.sonorastream.app.presentation.components.Cut33SharedKeys
 import com.sonorastream.app.presentation.components.ElSurcoScrubber
-import com.sonorastream.app.presentation.components.LegalAttributionBanner
 import com.sonorastream.app.presentation.components.LiveBadge
 import com.sonorastream.app.presentation.components.brand.Cut33Icons
 import com.sonorastream.app.presentation.components.cut33SharedElement
@@ -113,6 +113,7 @@ import com.sonorastream.app.presentation.theme.Cut33Theme
 import com.sonorastream.app.presentation.theme.rememberReducedMotion
 import com.sonorastream.app.presentation.theme.shiftOklabLightness
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -133,6 +134,7 @@ private enum class StageMode {
 @Composable
 fun FullPlayerSheet(
     uiState: PlayerUiState,
+    playbackProgressFlow: StateFlow<PlaybackProgress>,
     appDarkTheme: Boolean,
     ambientBleedEngine: AmbientBleedEngine,
     onDismiss: () -> Unit,
@@ -149,6 +151,7 @@ fun FullPlayerSheet(
     onJumpToQueueIndex: (Int) -> Unit,
     onMoveQueueItem: (Int, Int) -> Unit,
     onRemoveQueueItem: (Int) -> Unit,
+    onClearError: () -> Unit = {},
     widthSizeClass: WindowWidthSizeClass = WindowWidthSizeClass.Compact,
     hingeWidthDp: Dp = 0.dp,
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -365,6 +368,7 @@ fun FullPlayerSheet(
                         ) {
                             StageStandContent(
                                 uiState = uiState,
+                                playbackProgressFlow = playbackProgressFlow,
                                 item = item,
                                 reducedMotion = reducedMotion,
                                 onTogglePlayPause = {
@@ -387,6 +391,7 @@ fun FullPlayerSheet(
                                     haptics.perform(Cut33HapticEvent.SAVE_SHELF)
                                     onToggleFavorite(item)
                                 },
+                                onClearError = onClearError,
                                 sharedTransitionScope = sharedTransitionScope,
                                 animatedVisibilityScope = animatedVisibilityScope
                             )
@@ -410,7 +415,7 @@ fun FullPlayerSheet(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Cut33FilterChip(
+                                StageModeUnderlineTab(
                                     label = stringResource(id = R.string.stage_mode_liner),
                                     selected = wideRightMode == StageMode.LINER_NOTES,
                                     onClick = { wideRightMode = StageMode.LINER_NOTES },
@@ -428,7 +433,7 @@ fun FullPlayerSheet(
                                 } else {
                                     upNextTitle
                                 }
-                                Cut33FilterChip(
+                                StageModeUnderlineTab(
                                     label = upNextLabel,
                                     selected = wideRightMode == StageMode.UP_NEXT,
                                     onClick = { wideRightMode = StageMode.UP_NEXT },
@@ -492,6 +497,7 @@ fun FullPlayerSheet(
                             StageMode.STAND -> {
                                 StageStandContent(
                                     uiState = uiState,
+                                    playbackProgressFlow = playbackProgressFlow,
                                     item = item,
                                     reducedMotion = reducedMotion,
                                     onTogglePlayPause = {
@@ -514,6 +520,7 @@ fun FullPlayerSheet(
                                         haptics.perform(Cut33HapticEvent.SAVE_SHELF)
                                         onToggleFavorite(item)
                                     },
+                                    onClearError = onClearError,
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedVisibilityScope = animatedVisibilityScope
                                 )
@@ -538,11 +545,12 @@ fun FullPlayerSheet(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     // Selector de 3 modos inferiores (Atril · Libreto & Notas · A Continuación)
+                    HorizontalDivider(thickness = 0.5.dp, color = colors.borderSubtle)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Cut33FilterChip(
+                        StageModeUnderlineTab(
                             label = stringResource(id = R.string.stage_mode_stand),
                             selected = activeMode == StageMode.STAND,
                             onClick = { activeMode = StageMode.STAND },
@@ -550,7 +558,7 @@ fun FullPlayerSheet(
                                 .weight(1f)
                                 .testTag("stage_tab_stand")
                         )
-                        Cut33FilterChip(
+                        StageModeUnderlineTab(
                             label = stringResource(id = R.string.stage_mode_liner),
                             selected = activeMode == StageMode.LINER_NOTES,
                             onClick = { activeMode = StageMode.LINER_NOTES },
@@ -568,7 +576,7 @@ fun FullPlayerSheet(
                         } else {
                             upNextTitle
                         }
-                        Cut33FilterChip(
+                        StageModeUnderlineTab(
                             label = upNextLabel,
                             selected = activeMode == StageMode.UP_NEXT,
                             onClick = { activeMode = StageMode.UP_NEXT },
@@ -587,6 +595,7 @@ fun FullPlayerSheet(
 @Composable
 private fun StageStandContent(
     uiState: PlayerUiState,
+    playbackProgressFlow: StateFlow<PlaybackProgress>,
     item: PlayableItem,
     reducedMotion: Boolean,
     onTogglePlayPause: () -> Unit,
@@ -597,12 +606,12 @@ private fun StageStandContent(
     onToggleShuffle: () -> Unit,
     onCycleRepeatMode: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onClearError: () -> Unit,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?
 ) {
     val playback = uiState.playback
     val colors = Cut33Theme.colors
-    val parentLayoutDirection = LocalLayoutDirection.current
     val jumpBackLabel = stringResource(id = R.string.stage_jump_back_10)
     val jumpForwardLabel = stringResource(id = R.string.stage_jump_forward_10)
     var doubleTapHint by remember(item.id) { mutableStateOf<String?>(null) }
@@ -658,6 +667,7 @@ private fun StageStandContent(
                     size = null,
                     contentDescription = item.title,
                     placeholderMemoryCacheKey = item.artworkUrl,
+                    maxDecodePx = 900,
                     modifier = Modifier
                         .fillMaxSize()
                         .cut33SharedElement(
@@ -743,7 +753,8 @@ private fun StageStandContent(
                     .fillMaxWidth()
                     .clip(Cut33Theme.shapes.control)
                     .background(colors.bgSurface1)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+                    .testTag("full_player_error_banner"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -756,8 +767,23 @@ private fun StageStandContent(
                 Text(
                     text = errorMsg,
                     style = Cut33Theme.typography.bodyUI,
-                    color = colors.inkPrimary
+                    color = colors.inkPrimary,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
+                Cut33IconButton(
+                    onClick = onClearError,
+                    size = 48.dp,
+                    modifier = Modifier.testTag("full_player_error_dismiss")
+                ) {
+                    Icon(
+                        painter = painterResource(id = Cut33Icons.Close),
+                        contentDescription = stringResource(id = R.string.error_dismiss),
+                        tint = colors.inkSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
             }
         }
 
@@ -773,7 +799,7 @@ private fun StageStandContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                LiveBadge(compact = false)
+                LiveBadge(compact = false, animate = true)
                 Text(
                     text = stringResource(id = R.string.player_continuous_stream),
                     style = Cut33Theme.typography.bodyUI,
@@ -781,35 +807,13 @@ private fun StageStandContent(
                 )
             }
         } else {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    ElSurcoScrubber(
-                        positionMs = playback.currentPositionMs,
-                        durationMs = playback.durationMs,
-                        onSeekTo = onSeekTo,
-                        isBuffering = playback.isBuffering,
-                        seekprintEnabled = uiState.audioPreferences.seekprintEnabled,
-                        seedKey = item.id,
-                        modifier = Modifier.testTag("full_player_scrubber")
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = formatDurationMs(playback.currentPositionMs),
-                            style = Cut33Theme.typography.archiveMono,
-                            color = colors.inkMuted
-                        )
-                        Text(
-                            text = formatDurationMs(playback.durationMs),
-                            style = Cut33Theme.typography.archiveMono,
-                            color = colors.inkMuted
-                        )
-                    }
-                }
-            }
+            StageScrubberWithTimecodes(
+                itemId = item.id,
+                isBuffering = playback.isBuffering,
+                seekprintEnabled = uiState.audioPreferences.seekprintEnabled,
+                progressFlow = playbackProgressFlow,
+                onSeekTo = onSeekTo
+            )
         }
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -848,7 +852,7 @@ private fun StageStandContent(
                 }
 
                 StagePlayPauseButton(
-                    isPlaying = playback.isPlaying,
+                    isPlaying = playback.isActivelyPlayingOrBuffering,
                     isBuffering = playback.isBuffering,
                     onClick = onTogglePlayPause
                 )
@@ -906,7 +910,7 @@ private fun StageStandContent(
                 ) {
                     Box(
                         modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                             .clip(Cut33Theme.shapes.control)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -925,13 +929,9 @@ private fun StageStandContent(
                         )
                     }
 
-                    CompositionLocalProvider(LocalLayoutDirection provides parentLayoutDirection) {
-                        LegalAttributionBanner()
-                    }
-
                     Box(
                         modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                             .clip(Cut33Theme.shapes.control)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -951,9 +951,6 @@ private fun StageStandContent(
                     }
                 }
             }
-        } else {
-            Spacer(modifier = Modifier.height(12.dp))
-            LegalAttributionBanner()
         }
     }
 }
@@ -993,7 +990,12 @@ private fun StageLinerNotesContent(item: PlayableItem) {
         HorizontalDivider(thickness = 0.5.dp, color = colors.borderSubtle)
         Spacer(modifier = Modifier.height(16.dp))
 
-        val description = meta.description?.takeIf { it.isNotBlank() }
+        val description = meta.description
+            ?.replace(Regex("https?://\\S+"), "")
+            ?.replace(Regex("[ \\t]+\\n"), "\n")
+            ?.replace(Regex("\\n{3,}"), "\n\n")
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
         if (description != null) {
             Text(
                 text = description,
@@ -1126,7 +1128,8 @@ private fun StageUpNextContent(
             ) {
                 items(
                     items = upcomingItems,
-                    key = { (idx, item) -> "${idx}_${item.id}" }
+                    key = { (idx, item) -> "${idx}_${item.id}" },
+                    contentType = { "up_next_item" }
                 ) { (queueIndex, queuedItem) ->
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Row(
@@ -1224,16 +1227,21 @@ private fun StagePlayPauseButton(
     val isFocused by interactionSource.collectIsFocusedAsState()
     val focusRingColor = colors.borderStrong
 
-    val pulseTransition = rememberInfiniteTransition(label = "stage_play_buffer")
-    val pulseAlpha by pulseTransition.animateFloat(
-        initialValue = 0.15f,
-        targetValue = 0.40f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 700),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "stage_play_alpha"
-    )
+    val pulseAlpha = if (isBuffering) {
+        val pulseTransition = rememberInfiniteTransition(label = "stage_play_buffer")
+        val animatedAlpha by pulseTransition.animateFloat(
+            initialValue = 0.15f,
+            targetValue = 0.40f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 700),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "stage_play_alpha"
+        )
+        animatedAlpha
+    } else {
+        0f
+    }
 
     val bgColor = if (isPressed) {
         colors.accentVermilion.shiftOklabLightness(-0.06f)
@@ -1282,13 +1290,93 @@ private fun StagePlayPauseButton(
     ) {
         Icon(
             painter = painterResource(
-                id = if (isPlaying) Cut33Icons.Pause else Cut33Icons.Play
+                id = if (isPlaying) Cut33Icons.PauseFilled else Cut33Icons.PlayFilled
             ),
             contentDescription = stringResource(
                 id = if (isPlaying) R.string.action_pause else R.string.action_play
             ),
             tint = colors.inkOnAccent,
             modifier = Modifier.size(30.dp)
+        )
+    }
+}
+
+@Composable
+private fun StageScrubberWithTimecodes(
+    itemId: String,
+    isBuffering: Boolean,
+    seekprintEnabled: Boolean,
+    progressFlow: StateFlow<PlaybackProgress>,
+    onSeekTo: (Long) -> Unit
+) {
+    val colors = Cut33Theme.colors
+    val progress by progressFlow.collectAsStateWithLifecycle()
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            ElSurcoScrubber(
+                positionMs = progress.positionMs,
+                durationMs = progress.durationMs,
+                onSeekTo = onSeekTo,
+                isBuffering = isBuffering,
+                seekprintEnabled = seekprintEnabled,
+                seedKey = itemId,
+                modifier = Modifier.testTag("full_player_scrubber")
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = formatDurationMs(progress.positionMs),
+                    style = Cut33Theme.typography.archiveMono,
+                    color = colors.inkMuted
+                )
+                Text(
+                    text = formatDurationMs(progress.durationMs),
+                    style = Cut33Theme.typography.archiveMono,
+                    color = colors.inkMuted
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StageModeUnderlineTab(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = Cut33Theme.colors
+    Column(
+        modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick
+            )
+            .padding(horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = label,
+            style = Cut33Theme.typography.trackTitle,
+            color = if (selected) colors.inkPrimary else colors.inkMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(vertical = 10.dp)
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(if (selected) colors.accentVermilion else androidx.compose.ui.graphics.Color.Transparent)
         )
     }
 }

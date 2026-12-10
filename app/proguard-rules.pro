@@ -34,3 +34,35 @@
     public <init>();
 }
 
+# Dagger / Hilt & EntryPoints
+-keep class dagger.hilt.** { *; }
+-keep class com.sonorastream.app.**_HiltComponents* { *; }
+-keep class * extends androidx.lifecycle.ViewModel {
+    <init>(...);
+}
+-keep @dagger.hilt.android.lifecycle.HiltViewModel class * { *; }
+-keepclassmembers class * {
+    @javax.inject.Inject <init>(...);
+}
+
+# Google Cast & MediaRouter
+-keep class com.google.android.gms.cast.** { *; }
+-keep class androidx.media3.cast.** { *; }
+-keep class androidx.media3.cast.DefaultCastOptionsProvider { *; }
+-keep class androidx.mediarouter.** { *; }
+-keep class androidx.mediarouter.media.MediaTransferReceiver { *; }
+-dontwarn com.google.android.gms.cast.**
+-dontwarn androidx.mediarouter.**
+
+# WorkManager Workers & EntryPoints
+-keep class androidx.work.** { *; }
+-keep class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+-keep class com.sonorastream.app.data.worker.** { *; }
+
+# Android Auto / CarConnection
+-keep class androidx.car.app.** { *; }
+-dontwarn androidx.car.app.**
+
+

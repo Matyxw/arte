@@ -96,16 +96,21 @@ fun ElSurcoScrubber(
         label = "surco_track_height"
     )
 
-    val bufferTransition = rememberInfiniteTransition(label = "surco_buffering")
-    val bufferSweep by bufferTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1100),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "surco_buffer_sweep"
-    )
+    val bufferSweep = if (isBuffering) {
+        val bufferTransition = rememberInfiniteTransition(label = "surco_buffering")
+        val animatedSweep by bufferTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1100),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "surco_buffer_sweep"
+        )
+        animatedSweep
+    } else {
+        0f
+    }
 
     val seekprintAmplitudes = remember(seedKey) {
         val hash = seedKey.hashCode()

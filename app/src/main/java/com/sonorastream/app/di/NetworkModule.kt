@@ -153,13 +153,59 @@ object NetworkModule {
 
     /**
      * Cliente OkHttp optimizado para streaming de audio en ExoPlayer:
-     * soporta redirecciones HTTP <-> HTTPS y conexiones persistentes para radios 24/7.
+     * - Failover automático entre nodos Discovery de Audius cuando la URL pertenece a AudiusConfig.FALLBACK_HOSTS.
+     * - Mantiene intactas las URLs externas de Radio Browser y las redirecciones hacia CDNs finales.
+     * - Soporta redirecciones HTTP <-> HTTPS y reconexión en streams de radio 24/7.
      */
     @Provides
     @Singleton
     @MediaHttpClient
     fun provideMediaOkHttpClient(): OkHttpClient {
+        val audiusStreamFailoverInterceptor = Interceptor { chain ->
+            val original = chain.request()
+            val originalHost = original.url.host
+            if (originalHost !in AudiusConfig.FALLBACK_HOSTS) {
+                return@Interceptor chain.proceed(original)
+            }
+
+            val candidateHosts = buildList {
+                add(originalHost)
+                AudiusConfig.FALLBACK_HOSTS.forEach { fallbackHost ->
+                    if (fallbackHost != originalHost) add(fallbackHost)
+                }
+            }
+
+            var lastError: IOException? = null
+            for ((idx, host) in candidateHosts.withIndex()) {
+                val request = if (host == originalHost) {
+                    original
+                } else {
+                    val altUrl = original.url.newBuilder()
+                        .scheme("https")
+                        .host(host)
+                        .build()
+                    original.newBuilder()
+                        .url(altUrl)
+                        .build()
+                }
+
+                try {
+                    val response = chain.proceed(request)
+                    if (response.isSuccessful || response.code < 500 || idx == candidateHosts.lastIndex) {
+                        return@Interceptor response
+                    }
+                    response.close()
+                } catch (e: IOException) {
+                    lastError = e
+                    if (idx == candidateHosts.lastIndex) throw e
+                }
+            }
+
+            throw lastError ?: IOException("Audius stream failover exhausted")
+        }
+
         return OkHttpClient.Builder()
+            .addInterceptor(audiusStreamFailoverInterceptor)
             .followRedirects(true)
             .followSslRedirects(true)
             .retryOnConnectionFailure(true)

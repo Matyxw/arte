@@ -1,5 +1,6 @@
 package com.sonorastream.app.domain.model
 
+import androidx.compose.runtime.Immutable
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -13,6 +14,7 @@ enum class ListenFormat {
     LIVE_CONCERT
 }
 
+@Immutable
 data class DiaryEntry(
     val id: String,
     val itemId: String?,
@@ -72,12 +74,14 @@ data class DiaryEntry(
         }
 }
 
+@Immutable
 data class AtrilSlot(
     val slotIndex: Int,
     val item: PlayableItem,
     val pinnedAtEpochMs: Long
 )
 
+@Immutable
 data class WeeklyRecapItem(
     val title: String,
     val subtitle: String,
@@ -88,6 +92,7 @@ data class WeeklyRecapItem(
     val firstPressingNumber: Int?
 )
 
+@Immutable
 data class WeeklyRecapSummary(
     val items: List<WeeklyRecapItem>,
     val totalVerifiedListens: Int,
